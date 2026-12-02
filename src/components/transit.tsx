@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { reasonOf } from "../lib/admin";
 import type { Departures, Direction, Stop, Trips } from "../lib/api";
 import { nearestTo } from "../lib/geo";
-import { useCopy } from "../lib/language";
+import { useCopy, useLanguage } from "../lib/language";
 import { saveTrip, savedTrip } from "../lib/rail-memory";
 import type { SavedTrip } from "../lib/rail-memory";
 import { useApi } from "../lib/use-api";
@@ -32,7 +33,6 @@ const COPY = {
     noTrips:
       "No train from here calls there in the next while. Try another stop.",
     primDown: "PRIM could not be reached just now. It will try again shortly.",
-    slowDown: "That's a lot of asking at once. Wait a minute.",
     stop: "3 · Stop",
     stopGroup: "stop",
     timetabled: "timetable",
@@ -56,7 +56,6 @@ const COPY = {
     noTrips:
       "Aucun train d’ici ne s’y arrête prochainement. Essayez un autre arrêt.",
     primDown: "PRIM ne répond pas pour le moment. Nouvel essai sous peu.",
-    slowDown: "Beaucoup de demandes d’un coup. Attendez une minute.",
     stop: "3 · Arrêt",
     stopGroup: "arrêt",
     timetabled: "horaire prévu",
@@ -75,9 +74,11 @@ export interface LineRef {
 
 export const PrimProblem = ({ error }: { error: string }) => {
   const t = useCopy(COPY);
+  const language = useLanguage();
 
+  // Too many asks from this visitor: the reason the admin forms give too
   if (error === SLOW_DOWN) {
-    return <p className="notice">{t.slowDown}</p>;
+    return <p className="notice">{reasonOf(error, language)}</p>;
   }
 
   return <p className="notice">{error === NO_KEY ? t.noKey : t.primDown}</p>;
