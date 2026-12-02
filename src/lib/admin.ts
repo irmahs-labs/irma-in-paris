@@ -32,7 +32,7 @@ const REASONS = {
       photo: "That photo could not be read. Try a JPEG or PNG.",
       place: "Pick a restaurant from the list first.",
       ratings: "Ratings go from one to five stars.",
-      "slow-down": "That's a lot of searching. Wait a minute and try again.",
+      "slow-down": "That's a lot at once. Wait a minute and try again.",
       "too-big": "That photo is too big.",
     })
   ),
@@ -54,7 +54,7 @@ const REASONS = {
       place: "Choisissez d’abord un restaurant dans la liste.",
       ratings: "Les notes vont d’une à cinq étoiles.",
       "slow-down":
-        "Ça fait beaucoup de recherches. Attendez une minute et réessayez.",
+        "Ça fait beaucoup d’un coup. Attendez une minute et réessayez.",
       "too-big": "Cette photo est trop grande.",
     })
   ),

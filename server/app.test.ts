@@ -5,7 +5,7 @@ import nodePath from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { Place, Ratings } from "../src/lib/api";
-import { createApp } from "./app";
+import { LIVE_PER_MINUTE, createApp } from "./app";
 import { fakeJpeg } from "./fixtures/jpeg";
 import { GoogleKeyRefusedError } from "./google-places";
 import type { GooglePlace, GooglePlaces } from "./google-places";
@@ -607,6 +607,62 @@ describe("outside APIs", () => {
       [503, { error: "weather" }],
       [503, { error: "region" }],
     ]);
+  });
+});
+
+/** Sends the same request `times` times at once, and says how each was answered. */
+const statusesOf = (times: number, send: () => Response | Promise<Response>) =>
+  Promise.all(Array.from({ length: times }, () => statusOf(send())));
+
+/** Every visitor comes through the same Cloudflare edge. */
+const fromVisitor = (address: string) => ({
+  headers: { "cf-connecting-ip": address, "x-forwarded-for": "172.70.1.1" },
+});
+
+describe("rate limits", () => {
+  it("limits each visitor by Cloudflare's address, not the edge's they share", async () => {
+    const { app } = setUp();
+    const velib = () => app.request("/api/velib", fromVisitor("203.0.113.7"));
+
+    expect(new Set(await statusesOf(LIVE_PER_MINUTE, velib))).toEqual(
+      new Set([503])
+    );
+    expect(await statusOf(velib())).toBe(429);
+
+    expect(
+      await statusOf(app.request("/api/velib", fromVisitor("203.0.113.8")))
+    ).toBe(503);
+
+    const transport = await app.request(
+      "/api/transport/near?lat=48.85&lon=2.35",
+      fromVisitor("203.0.113.7")
+    );
+
+    expect(transport.status).toBe(429);
+    expect(await transport.json()).toEqual({ error: "slow-down" });
+  });
+
+  it("limits an admin's Google lookups and photo uploads", async () => {
+    const { app } = setUp();
+
+    const pick = () =>
+      app.request(
+        `/api/places/pick?id=${CAMBODGE.placeId}&session=${SESSION}`,
+        { headers: asAdmin }
+      );
+
+    expect(new Set(await statusesOf(60, pick))).toEqual(new Set([200]));
+    expect(await statusOf(pick())).toBe(429);
+
+    const upload = () =>
+      app.request("/api/places/9/photos", {
+        body: photoForm(fakeJpeg(1600, 1200), fakeJpeg(480, 360)),
+        headers: asAdmin,
+        method: "POST",
+      });
+
+    expect(new Set(await statusesOf(20, upload))).toEqual(new Set([404]));
+    expect(await statusOf(upload())).toBe(429);
   });
 });
 

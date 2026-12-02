@@ -29,9 +29,11 @@ export const useLocation = () => {
     navigator.geolocation.getCurrentPosition(
       (position) =>
         setLocating({
+          // About a hundred metres, as the server rounds it: the exact
+          // position never leaves the browser.
           point: {
-            lat: position.coords.latitude,
-            lon: position.coords.longitude,
+            lat: Math.round(position.coords.latitude * 1000) / 1000,
+            lon: Math.round(position.coords.longitude * 1000) / 1000,
           },
           state: "found",
         }),

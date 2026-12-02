@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { reasonOf } from "../lib/admin";
 import type { Departures, Direction, Stop, Trips } from "../lib/api";
 import { nearestTo } from "../lib/geo";
-import { useCopy } from "../lib/language";
+import { useCopy, useLanguage } from "../lib/language";
 import { saveTrip, savedTrip } from "../lib/rail-memory";
 import type { SavedTrip } from "../lib/rail-memory";
 import { useApi } from "../lib/use-api";
@@ -11,6 +12,7 @@ import { useLocation } from "../lib/use-location";
 import { LocateButton } from "./locate-button";
 
 const NO_KEY = "no-prim-key";
+const SLOW_DOWN = "slow-down";
 
 const COPY = {
   en: {
@@ -72,6 +74,12 @@ export interface LineRef {
 
 export const PrimProblem = ({ error }: { error: string }) => {
   const t = useCopy(COPY);
+  const language = useLanguage();
+
+  // Too many asks from this visitor: the reason the admin forms give too
+  if (error === SLOW_DOWN) {
+    return <p className="notice">{reasonOf(error, language)}</p>;
+  }
 
   return <p className="notice">{error === NO_KEY ? t.noKey : t.primDown}</p>;
 };
