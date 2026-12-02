@@ -38,6 +38,8 @@ const COPY = {
     noRestaurant: "No restaurant by that name on Google Maps.",
     notes: "Notes",
     openMaps: "open in Google Maps",
+    photoHint:
+      "Everyone can see the photos: the food and the place, but no one who could be recognised without their OK.",
     openPhoto: (notes: string) =>
       notes ? `Open photo: ${notes}` : "Open photo",
     photo: "Photo",
@@ -85,6 +87,8 @@ const COPY = {
     noRestaurant: "Aucun restaurant de ce nom sur Google Maps.",
     notes: "Notes",
     openMaps: "ouvrir dans Google Maps",
+    photoHint:
+      "Tout le monde voit les photos : le plat et le lieu, mais personne de reconnaissable sans son accord.",
     openPhoto: (notes: string) =>
       notes ? `Ouvrir la photo : ${notes}` : "Ouvrir la photo",
     photo: "Photo",
@@ -596,6 +600,7 @@ const AddPhoto = ({
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
       </label>
+      <p className="hint">{t.photoHint}</p>
       <label>
         {t.notes}
         <textarea

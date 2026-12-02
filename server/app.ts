@@ -81,6 +81,29 @@ const SESSION = /^[0-9a-f-]{36}$/u;
 /** Plenty for typing a name; too few to run up a bill. */
 const SEARCHES_PER_MINUTE = 60;
 
+/** Plenty for adding a meal's photos; too few to fill the bucket. */
+const PHOTOS_PER_MINUTE = 20;
+
+/**
+ * Requests one visitor may make a minute to the routes that ask PRIM or
+ * Paris Data. The pages send a few; a script trying every stop or every
+ * point would otherwise get past the caches and spend PRIM's daily quota,
+ * which every rider shares.
+ */
+export const LIVE_PER_MINUTE = 120;
+
+/**
+ * Who is asking, for the per-visitor limits: Cloudflare's CF-Connecting-IP,
+ * the visitor's own address. The proxy sets X-Forwarded-For to Cloudflare's
+ * edge, which many visitors share, so it only stands in where Cloudflare is
+ * not in front (local development). Held in memory for a minute, never
+ * written down.
+ */
+export const visitorOf = (c: Context) =>
+  c.req.header("cf-connecting-ip")?.trim() ||
+  c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
+  "direct";
+
 /** Out of five, or null when not rated. */
 const stars = z.nullable(z.int().check(z.minimum(1), z.maximum(5)));
 
@@ -274,6 +297,20 @@ export const createApp = ({
       storage.remove(photoKey(id, "large")),
       storage.remove(photoKey(id, "thumb")),
     ]);
+
+  const liveAsks = createLimiter({ max: LIVE_PER_MINUTE, windowMs: 60_000 });
+
+  /** Lets a visitor on to the routes that ask PRIM or Paris Data, so many a minute. */
+  const liveLimit = async (c: Context, next: Next) => {
+    if (!liveAsks.allow(visitorOf(c))) {
+      return fail(c, 429, "slow-down");
+    }
+
+    return await next();
+  };
+
+  app.use("/api/transport/*", liveLimit);
+  app.use("/api/velib", liveLimit);
 
   app.get("/api/me", async (c) => {
     const visitor = await whoIs(c.req.header("cookie"));
@@ -578,6 +615,11 @@ export const createApp = ({
       return fail(c, 400, "pick");
     }
 
+    // Details cost more than a search: they count against the same limit.
+    if (!searches.allow(c.get("adminId"))) {
+      return fail(c, 429, "slow-down");
+    }
+
     try {
       const place = await picked(placeId, () =>
         google.details(placeId, session)
@@ -682,9 +724,18 @@ export const createApp = ({
     return c.body(null, 204);
   });
 
+  const uploads = createLimiter({ max: PHOTOS_PER_MINUTE, windowMs: 60_000 });
+
   app.post(
     "/api/places/:id/photos",
     adminOnly,
+    async (c, next) => {
+      if (!uploads.allow(c.get("adminId"))) {
+        return fail(c, 429, "slow-down");
+      }
+
+      return await next();
+    },
     bodyLimit({
       maxSize: MAX_PHOTO_BYTES * 1.5,
       onError: (c) => fail(c, 400, "too-big"),

@@ -58,8 +58,8 @@
   --radius-pill: 999px;
 
   /* Fredoka sets titles and panel names, Nunito Sans everything else. */
-  --display: "Fredoka", "Nunito Sans", system-ui, sans-serif;
-  --body: "Nunito Sans", "Fredoka", system-ui, sans-serif;
+  --display: "Fredoka Variable", "Nunito Sans Variable", system-ui, sans-serif;
+  --body: "Nunito Sans Variable", "Fredoka Variable", system-ui, sans-serif;
 }
 :root[data-theme="dark"] {
   /* MapLibre's zoom icons are dark; Dark Matcha's controls are a dark well. */

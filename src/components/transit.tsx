@@ -11,6 +11,7 @@ import { useLocation } from "../lib/use-location";
 import { LocateButton } from "./locate-button";
 
 const NO_KEY = "no-prim-key";
+const SLOW_DOWN = "slow-down";
 
 const COPY = {
   en: {
@@ -31,6 +32,7 @@ const COPY = {
     noTrips:
       "No train from here calls there in the next while. Try another stop.",
     primDown: "PRIM could not be reached just now. It will try again shortly.",
+    slowDown: "That's a lot of asking at once. Wait a minute.",
     stop: "3 · Stop",
     stopGroup: "stop",
     timetabled: "timetable",
@@ -54,6 +56,7 @@ const COPY = {
     noTrips:
       "Aucun train d’ici ne s’y arrête prochainement. Essayez un autre arrêt.",
     primDown: "PRIM ne répond pas pour le moment. Nouvel essai sous peu.",
+    slowDown: "Beaucoup de demandes d’un coup. Attendez une minute.",
     stop: "3 · Arrêt",
     stopGroup: "arrêt",
     timetabled: "horaire prévu",
@@ -72,6 +75,10 @@ export interface LineRef {
 
 export const PrimProblem = ({ error }: { error: string }) => {
   const t = useCopy(COPY);
+
+  if (error === SLOW_DOWN) {
+    return <p className="notice">{t.slowDown}</p>;
+  }
 
   return <p className="notice">{error === NO_KEY ? t.noKey : t.primDown}</p>;
 };
