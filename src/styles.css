@@ -5,45 +5,51 @@
    2px outlines, and only the one action to press next is yellow (pop) and
    carries the hard shadow. */
 :root {
-  --ground: #f3f1c8;
-  --panel: #f7f8de;
-  --header: #f7f8de;
-  --raised: #fffdf0;
-  --raised-hover: #e8e1bd;
-  --text: #2f3b34;
-  --text-muted: #335a26;
-  --outline: #2f3b34;
-  --accent: #d4dd9c;
-  --accent-soft: #afc584;
-  --on-accent: #2f3b34;
+  --ground: oklch(94.9% 0.053 105.1);
+  --panel: oklch(97.2% 0.034 108.8);
+  --header: oklch(97.2% 0.034 108.8);
+  --raised: oklch(99.2% 0.017 99.6);
+  --raised-hover: oklch(91.2% 0.048 98.1);
+  --text: oklch(33.9% 0.02 159.5);
+  --text-muted: oklch(42.5% 0.092 138.5);
+  --outline: oklch(33.9% 0.02 159.5);
+  --accent: oklch(87.5% 0.085 114.6);
+  --accent-soft: oklch(79.1% 0.09 123.6);
+  --on-accent: oklch(33.9% 0.02 159.5);
   /* The one accent: a pastel butter yellow, for the call to action only */
-  --pop: #ffd968;
-  --pop-hover: #f5c94a;
-  --on-pop: #2f3b34;
-  --strong: #3b4a42;
-  --on-strong: #fff3cf;
-  --selected: #afc584;
-  --on-selected: #2f3b34;
-  --grid: #4e6152;
-  --pattern-dot: #afc584;
-  --pattern-line: #f3f1c800;
-  --focus: #4a7fc0;
-  --danger: #f0675c;
+  --pop: oklch(89.6% 0.138 90.8);
+  --pop-hover: oklch(84.6% 0.138 90.8);
+  --on-pop: oklch(33.9% 0.02 159.5);
+  --strong: oklch(39.3% 0.023 161.8);
+  --on-strong: oklch(96.4% 0.049 91.8);
+  --selected: oklch(79.1% 0.09 123.6);
+  --on-selected: oklch(33.9% 0.02 159.5);
+  --grid: oklch(94.9% 0.053 105.1 / 0.14);
+  --pattern-dot: oklch(79.1% 0.09 123.6);
+  --pattern-line: oklch(94.9% 0.053 105.1 / 0);
+  --focus: oklch(58.9% 0.115 254.5);
+  --danger: oklch(68.2% 0.171 27.1);
+  /* A see-through edge inside an outlined parent (rule 20) */
+  --outline-soft: oklch(33.9% 0.02 159.5 / 0.22);
+  /* Menus, popovers and toasts (rule 26) */
+  --overlay: oklch(99.4% 0.017 100);
+  /* The 1px top edge of a floating surface; none in Light Matcha */
+  --edge-highlight: #ffffff00;
   /* Hard shadows are the same near-black in both themes. */
-  --shadow-hard: 3px 3px 0 #0f1411;
-  --shadow-soft: 2px 2px 0 #0f1411;
+  --shadow-hard: 3px 3px 0 oklch(18.5% 0.01 158.9);
+  --shadow-soft: 2px 2px 0 oklch(18.5% 0.01 158.9);
   color-scheme: light;
 
   /* Fixed: they belong to drawings, not to the interface. */
-  --cream: #fff3cf;
-  --ink: #2f3b34;
-  --white: #ffffff;
+  --cream: oklch(96.4% 0.049 91.8);
+  --ink: oklch(33.9% 0.02 159.5);
+  --white: oklch(100% 0 0);
   /* The river on the maps, pale blue in both themes. */
-  --water: #c2d8f5;
+  --water: oklch(87.5% 0.047 255.4);
   /* Decorative marks: the window buttons, the UV and air scales. */
-  --moss: #5c8f48;
-  --gold: #f2d27a;
-  --terracotta: #d9786a;
+  --moss: oklch(59.7% 0.115 137.5);
+  --gold: oklch(87.2% 0.113 90);
+  --terracotta: oklch(67.7% 0.124 29.3);
 
   --stroke-base: 1.5px;
   --stroke-panel: 2px;
@@ -66,29 +72,32 @@
   --map-icons: invert(1);
   /* Dark Matcha: a mid-tone matcha page, cards a step lighter, and the header,
      buttons and fields a darker well. Outlines and shadows stay near-black. */
-  --ground: #405045;
-  --panel: #4b5c51;
-  --header: #2f3d34;
-  --raised: #2f3d34;
-  --raised-hover: #3a4a3f;
-  --text: #f3f1c8;
-  --text-muted: #dbe8a6;
-  --outline: #0f1411;
-  --accent: #c9d68f;
-  --accent-soft: #9eb27a;
-  --on-accent: #0f1411;
-  --pop: #ffe08a;
-  --pop-hover: #ffd666;
-  --on-pop: #0f1411;
-  --strong: #1c2420;
-  --on-strong: #f3f1c8;
-  --selected: #c9d68f;
-  --on-selected: #0f1411;
-  --grid: #2f3b34;
-  --pattern-dot: #b8d97000;
-  --pattern-line: #4a5b4f;
-  --focus: #c2d8f5;
-  --danger: #f6a49d;
+  --ground: oklch(41.4% 0.027 155);
+  --panel: oklch(45.7% 0.027 156.8);
+  --header: oklch(34.4% 0.024 156.7);
+  --raised: oklch(34.4% 0.024 156.7);
+  --raised-hover: oklch(39.7% 0.027 154.9);
+  --text: oklch(94.9% 0.053 105.1);
+  --text-muted: oklch(93% 0.08 117.2);
+  --outline: oklch(18.5% 0.01 158.9);
+  --accent: oklch(84.9% 0.094 116.9);
+  --accent-soft: oklch(73.4% 0.08 124.3);
+  --on-accent: oklch(18.5% 0.01 158.9);
+  --pop: oklch(91.4% 0.111 90.3);
+  --pop-hover: oklch(86.4% 0.111 90.3);
+  --on-pop: oklch(18.5% 0.01 158.9);
+  --strong: oklch(25.1% 0.014 163.6);
+  --on-strong: oklch(94.9% 0.053 105.1);
+  --selected: oklch(84.9% 0.094 116.9);
+  --on-selected: oklch(18.5% 0.01 158.9);
+  --grid: oklch(94.9% 0.053 105.1 / 0.08);
+  --pattern-dot: oklch(83.9% 0.137 123.7 / 0);
+  --pattern-line: oklch(94.9% 0.053 105.1 / 0.06);
+  --focus: oklch(87.5% 0.047 255.4);
+  --danger: oklch(79.7% 0.099 24.9);
+  --outline-soft: oklch(94.9% 0.053 105.1 / 0.18);
+  --overlay: oklch(47% 0.027 156.8);
+  --edge-highlight: oklch(94.9% 0.053 105.1 / 0.16);
   color-scheme: dark;
 }
 
@@ -101,7 +110,7 @@
    Each pattern token is transparent in the other theme. */
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--ground);
   background-image:
     radial-gradient(var(--pattern-dot) 1.2px, transparent 1.4px),
@@ -481,8 +490,8 @@ select.field {
 select.field {
   padding-right: 36px;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--text) 50%),
-    linear-gradient(135deg, var(--text) 50%, transparent 50%);
+    linear-gradient(45deg in oklch, transparent 50%, var(--text) 50%),
+    linear-gradient(135deg in oklch, var(--text) 50%, transparent 50%);
   background-position:
     calc(100% - 18px) 19px,
     calc(100% - 13px) 19px;
@@ -1439,7 +1448,8 @@ select.field {
   padding: 0;
   overflow: hidden;
   aspect-ratio: 1;
-  border: var(--stroke-base) solid var(--outline);
+  /* Rule 20: a photo inside the panel's outline takes a see-through edge */
+  border: 1px solid var(--outline-soft);
   border-radius: var(--radius-sm);
   background: var(--raised);
 }
@@ -1459,7 +1469,7 @@ select.field {
 }
 .viewer {
   max-width: min(96vw, 1100px);
-  max-height: 94vh;
+  max-height: 94dvh;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1472,7 +1482,9 @@ select.field {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  background: var(--panel);
+  /* Rule 26: the photo viewer floats, so it takes overlay with its top edge lit */
+  background: var(--overlay);
+  box-shadow: inset 0 1px 0 var(--edge-highlight);
   color: var(--text);
   border: var(--line);
   border-radius: var(--radius-panel);
@@ -1480,9 +1492,10 @@ select.field {
 .viewer img {
   display: block;
   max-width: 100%;
-  max-height: 76vh;
+  max-height: 76dvh;
   margin: 0 auto;
-  border-radius: var(--radius-sm);
+  /* Concentric: the panel's corner minus its 12px of padding (rule 19) */
+  border-radius: calc(var(--radius-panel) - 12px);
 }
 .viewer__foot {
   display: flex;
@@ -1808,4 +1821,30 @@ select.field {
 }
 .site-links a:hover {
   text-decoration-thickness: 2px;
+}
+
+/* ── Cute Matcha craft rules v3 (December 2026) ── */
+/* Rule 25: when an icon changes, the old one blurs and shrinks away while the
+   new one sharpens in, stacked in one box so the label never moves */
+.icon-swap {
+  display: inline-grid;
+  flex: none;
+}
+.icon-swap > * {
+  grid-area: 1 / 1;
+  display: grid;
+  transition:
+    opacity 0.2s,
+    filter 0.2s,
+    transform 0.2s;
+}
+.icon-swap > [data-off] {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-swap > * {
+    transition: none;
+  }
 }
