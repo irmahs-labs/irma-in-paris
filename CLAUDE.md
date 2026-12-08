@@ -73,6 +73,8 @@ The site is styled in Cute Matcha's app look (the _Apps_ section of Irma's Cute 
 
 Every page opens with the **Header** (`src/components/header.tsx`): the train icon (`src/components/app-icon.tsx`, the same drawing as `public/favicon.svg`), the name in Fredoka with "by Irma HS" under it, Paris's date and time, the theme toggle and the account pill. Content sits in **panels** (`src/components/app-window.tsx`): flat, a 2px outline and a file name on a `strong` legend pill, with an extension that exists (`weather.app`, `next_train.exe`, `velib.map`). Every page closes with the sources line and the **Footer**: "more apps at irmahs.dev", the one thing the Header doesn't say.
 
+The December 2026 craft rules (19 to 28) apply too: every colour token is in OKLCH, with `outline-soft` for an edge inside an outlined parent (the place photos) and `overlay` plus a lit top edge (`edge-highlight`) for anything that floats (the photo viewer); gradients mix `in oklch`; full-height screens use `dvh`; an icon that changes, like the theme toggle's sun and moon, swaps inside `.icon-swap`.
+
 ## Deploy
 
 Merging to `main` runs `.github/workflows/deploy.yml`, which SSHes to the server as `deploy`, resets `/srv/irma-in-paris` to `main`, writes `.env` from the secrets, and with `compose.prod.yaml` starts Postgres and Garage, runs `scripts/garage-init.sh` (layout, bucket and key, each only once) and `scripts/map-fetch.sh` (the map, once a month), builds the app, runs pending migrations and swaps the app's container. The shared Caddy in irmahs-labs/proxy routes `irma-in-paris.irmahs.dev` to it. `compose.yaml` is for local development only. The secrets are listed in README.md.
