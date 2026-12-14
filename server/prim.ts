@@ -597,9 +597,9 @@ const entity = (whole: string, name: string) => {
 export const plainText = (html: string) =>
   html
     .replaceAll(/<br\s*\/?>/giu, "\n")
-    .replaceAll(/<li(?:\s[^>]*)?>/giu, "\n• ")
-    .replaceAll(/<\/?(?:p|div|li|ul|ol|h\d)(?:\s[^>]*)?>/giu, "\n")
-    .replaceAll(/<[^>]*>/gu, "")
+    .replaceAll(/<li(?:\s[^<>]*)?>/giu, "\n• ")
+    .replaceAll(/<\/?(?:p|div|li|ul|ol|h\d)(?:\s[^<>]*)?>/giu, "\n")
+    .replaceAll(/<[^<>]*>/gu, "")
     .replaceAll(/&(?<name>#x[\da-f]+|#\d+|[a-z]+);/giu, (whole, name: string) =>
       entity(whole, name)
     )

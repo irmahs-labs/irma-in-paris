@@ -691,6 +691,13 @@ describe("toStatuses", () => {
 });
 
 describe("plainText", () => {
+  it("keeps a lone < that opens no tag, in linear time", () => {
+    expect(plainText("Moins de 5 min < 10 min <b>attente</b>")).toBe(
+      "Moins de 5 min < 10 min attente"
+    );
+    expect(plainText("<".repeat(100_000))).toBe("<".repeat(100_000));
+  });
+
   it("keeps line breaks and lists, drops tags and reads entities", () => {
     expect(
       plainText(
