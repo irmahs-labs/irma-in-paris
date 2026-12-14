@@ -696,6 +696,9 @@ describe("plainText", () => {
       "Moins de 5 min < 10 min attente"
     );
     expect(plainText("<".repeat(100_000))).toBe("<".repeat(100_000));
+    expect(plainText("<scr<b>ipt>alert(1)</scr</b>ipt>")).toBe(
+      "script>alert(1)/script>"
+    );
   });
 
   it("keeps line breaks and lists, drops tags and reads entities", () => {

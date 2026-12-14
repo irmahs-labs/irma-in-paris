@@ -591,8 +591,9 @@ const entity = (whole: string, name: string) => {
 };
 
 /**
- * PRIM's HTML as plain text: each paragraph, line break and list item on a line of its own,
- * every other tag dropped and entities read, so React shows it as text.
+ * PRIM's HTML as plain text: each paragraph, line break and list item on
+ * a line of its own, every other tag dropped, then any < that could still
+ * open one, and entities read, so React shows it as text.
  */
 export const plainText = (html: string) =>
   html
@@ -600,6 +601,8 @@ export const plainText = (html: string) =>
     .replaceAll(/<li(?:\s[^<>]*)?>/giu, "\n• ")
     .replaceAll(/<\/?(?:p|div|li|ul|ol|h\d)(?:\s[^<>]*)?>/giu, "\n")
     .replaceAll(/<[^<>]*>/gu, "")
+    // What stripping put back together, as in "<scr<b>ipt>", opens no tag
+    .replaceAll(/<(?=[a-z/!?])/giu, "")
     .replaceAll(/&(?<name>#x[\da-f]+|#\d+|[a-z]+);/giu, (whole, name: string) =>
       entity(whole, name)
     )
