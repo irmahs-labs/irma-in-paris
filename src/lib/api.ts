@@ -68,6 +68,14 @@ export interface LineStatus {
   level: LineLevel;
   /** What is happening, or that traffic is normal, in English and in French. */
   detail: Localized;
+  /** PRIM's own messages for each disruption on the line, whole and in French, as plain text. */
+  notices?: Notice[];
+}
+
+/** One disruption as PRIM words it: its title, if it has one, and its whole message. */
+export interface Notice {
+  title: string | null;
+  text: string;
 }
 
 export interface TrafficReport {

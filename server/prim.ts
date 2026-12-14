@@ -11,6 +11,7 @@ import type {
   LineStatus,
   Localized,
   NearbyStop,
+  Notice,
   Stop,
   Trip,
 } from "../src/lib/api";
@@ -400,7 +401,19 @@ const disruption = z.object({
       })
     )
   ),
-  messages: z.optional(z.array(z.object({ text: z.string() }))),
+  messages: z.optional(
+    z.array(
+      z.object({
+        channel: z.optional(
+          z.object({
+            content_type: z.optional(z.string()),
+            types: z.optional(z.array(z.string())),
+          })
+        ),
+        text: z.string(),
+      })
+    )
+  ),
   severity: z.optional(z.object({ effect: z.optional(z.string()) })),
   status: z.optional(z.string()),
   tags: z.optional(z.array(z.string())),
@@ -552,6 +565,143 @@ const matters = (item: Disruption, now: Date) =>
   (item.status === "active" ||
     (item.status === "future" && isWorks(item) && beginsSoon(item, now)));
 
+const ENTITIES = new Map([
+  ["amp", "&"],
+  ["apos", "'"],
+  ["gt", ">"],
+  ["lt", "<"],
+  ["nbsp", " "],
+  ["quot", '"'],
+]);
+
+/** An entity's character, or the entity as written when it is not one. */
+const entity = (whole: string, name: string) => {
+  if (!name.startsWith("#")) {
+    return ENTITIES.get(name.toLowerCase()) ?? whole;
+  }
+
+  const code =
+    name[1]?.toLowerCase() === "x"
+      ? Number.parseInt(name.slice(2), 16)
+      : Number(name.slice(1));
+
+  return Number.isSafeInteger(code) && code > 0 && code <= 0x10_ff_ff
+    ? String.fromCodePoint(code)
+    : whole;
+};
+
+/** The tags that start a new line of text. */
+const BREAKS = new Set([
+  "br",
+  "div",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "li",
+  "ol",
+  "p",
+  "ul",
+]);
+
+/** A < that could open a tag: before a letter, /, ! or ?. */
+const OPENS = /^[a-z/!?]/iu;
+
+/** What a tag becomes in the text, from what is between its < and >. */
+const tagText = (inside: string) => {
+  const name = /^\/?(?<name>[a-z][\da-z]*)/iu
+    .exec(inside)
+    ?.groups?.name?.toLowerCase();
+
+  if (name === "li" && !inside.startsWith("/")) {
+    return "\n• ";
+  }
+
+  return name && BREAKS.has(name) ? "\n" : "";
+};
+
+/**
+ * Every tag out of the text, in one pass: a tag is a < that opens one up
+ * to the first >, with no < in between. A < that could open a tag but
+ * never closes is dropped too, so nothing that reads as a tag is left,
+ * not even one put back together as in "<scr<b>ipt>"; a lone < as in
+ * "5 < 10" stays.
+ */
+const stripTags = (html: string) => {
+  const parts: string[] = [];
+  let from = 0;
+  let at = html.indexOf("<");
+
+  while (at !== -1) {
+    parts.push(html.slice(from, at));
+
+    let end = at + 1;
+
+    while (end < html.length && html[end] !== "<" && html[end] !== ">") {
+      end += 1;
+    }
+
+    const opens = OPENS.test(html.slice(at + 1, at + 2));
+
+    if (opens && html[end] === ">") {
+      parts.push(tagText(html.slice(at + 1, end)));
+      from = end + 1;
+    } else {
+      parts.push(opens ? "" : "<");
+      from = at + 1;
+    }
+
+    at = html.indexOf("<", from);
+  }
+
+  parts.push(html.slice(from));
+
+  return parts.join("");
+};
+
+/**
+ * PRIM's HTML as plain text: each paragraph, line break and list item on
+ * a line of its own, every other tag dropped and entities read, so React
+ * shows it as text.
+ */
+export const plainText = (html: string) =>
+  stripTags(html)
+    .replaceAll(/&(?<name>#x[\da-f]+|#\d+|[a-z]+);/giu, (whole, name: string) =>
+      entity(whole, name)
+    )
+    .split("\n")
+    .map((line) => line.replaceAll(/[ \t\u00A0]+/gu, " ").trim())
+    .join("\n")
+    .replaceAll(/\n{2,}/gu, "\n")
+    .trim();
+
+const isTitle = (message: NonNullable<Disruption["messages"]>[number]) =>
+  (message.channel?.types ?? []).includes("title");
+
+/**
+ * A disruption's own words: its title channel, and the longest of its
+ * other messages, the whole of what PRIM says, as plain text.
+ */
+export const noticeOf = (item: Disruption): Notice | null => {
+  const messages = item.messages ?? [];
+  const titled = messages.find(isTitle);
+
+  const [text] = messages
+    .filter((message) => !isTitle(message))
+    .map((message) => plainText(message.text))
+    .toSorted((a, b) => b.length - a.length);
+
+  const title = titled ? plainText(titled.text) : null;
+
+  if (text) {
+    return { text, title: title || null };
+  }
+
+  return title ? { text: title, title: null } : null;
+};
+
 const NORMAL: Localized = {
   en: "Traffic normal on the whole line",
   fr: "Trafic normal sur l’ensemble de la ligne",
@@ -613,7 +763,22 @@ export const toStatuses = (
 
     const level: LineLevel = active ? "warn" : "works";
 
-    return { detail: describe(shown, now), key: line.key, level };
+    // Every disruption's own words, the one summed up first
+    const notices = [shown, ...items.filter((item) => item !== shown)].flatMap(
+      (item) => noticeOf(item) ?? []
+    );
+
+    const status: LineStatus = {
+      detail: describe(shown, now),
+      key: line.key,
+      level,
+    };
+
+    if (notices.length > 0) {
+      status.notices = notices;
+    }
+
+    return status;
   });
 };
 

@@ -20,6 +20,7 @@ import {
   toPlatforms,
   vehicleJourneysAnswer,
   describe as describeDisruption,
+  plainText,
   lineReportsAnswer,
   linesAnswer,
   stopAreasAnswer,
@@ -644,6 +645,70 @@ describe("toStatuses", () => {
       level: "works",
     });
     expect(later[0]?.level).toBe("ok");
+  });
+
+  it("carries PRIM's whole French message and title for every disruption on the line", () => {
+    const [line1] = toStatuses(
+      [METRO_1],
+      report({
+        disruptions: [
+          {
+            id: "slow",
+            impacted_objects: [
+              { pt_object: { embedded_type: "line", id: "line:IDFM:C01371" } },
+            ],
+            messages: [
+              {
+                channel: { content_type: "text/plain", types: ["title"] },
+                text: "Métro 1 : Trafic perturbé",
+              },
+              {
+                channel: { content_type: "text/plain", types: ["sms"] },
+                text: "Trafic perturbé.",
+              },
+              {
+                channel: { content_type: "text/html", types: ["web"] },
+                text: "<p>Le trafic est perturbé entre <b>La Défense</b> et Châtelet&nbsp;: incident technique.</p><p>Reprise estimée à 18h30.</p>",
+              },
+            ],
+            severity: { effect: "SIGNIFICANT_DELAYS" },
+            status: "active",
+          },
+          { ...works("w", "20261028T223000"), messages: [] },
+        ],
+      }),
+      NOW
+    );
+
+    expect(line1?.level).toBe("warn");
+    expect(line1?.notices).toEqual([
+      {
+        text: "Le trafic est perturbé entre La Défense et Châtelet : incident technique.\nReprise estimée à 18h30.",
+        title: "Métro 1 : Trafic perturbé",
+      },
+    ]);
+  });
+});
+
+describe("plainText", () => {
+  it("keeps a lone < that opens no tag, in linear time", () => {
+    expect(plainText("Moins de 5 min < 10 min <b>attente</b>")).toBe(
+      "Moins de 5 min < 10 min attente"
+    );
+    expect(plainText("<".repeat(100_000))).toBe("<".repeat(100_000));
+    expect(plainText("<scr<b>ipt>alert(1)</scr</b>ipt>")).toBe(
+      "script>alert(1)/script>"
+    );
+  });
+
+  it("keeps line breaks and lists, drops tags and reads entities", () => {
+    expect(
+      plainText(
+        "Ligne&#160;A<br/>Bus de remplacement&nbsp;:<ul><li>Gare de Lyon</li><li>Nation &amp; Vincennes</li></ul><script>x</script>"
+      )
+    ).toBe(
+      "Ligne A\nBus de remplacement :\n• Gare de Lyon\n• Nation & Vincennes\nx"
+    );
   });
 });
 
