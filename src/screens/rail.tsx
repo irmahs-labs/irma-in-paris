@@ -20,6 +20,7 @@ const COPY = {
     line: "1 · Line",
     lineStatus: "Line status",
     noDisruptions: "No disruptions on any metro, RER, tram or Transilien line.",
+    notice: "Île-de-France Mobilités' message, in French",
     pickLine: "Pick a line to see its next trains.",
     sub: "The next trains on every metro, RER, tram and Transilien line, and the lines that are disrupted.",
     title: "Rail",
@@ -32,6 +33,7 @@ const COPY = {
     lineStatus: "État des lignes",
     noDisruptions:
       "Aucune perturbation sur les lignes de métro, RER, tram et Transilien.",
+    notice: "Le message d’Île-de-France Mobilités",
     pickLine: "Choisissez une ligne pour voir ses prochains trains.",
     sub: "Les prochains trains sur toutes les lignes de métro, RER, tram et Transilien, et les lignes perturbées.",
     title: "Rail",
@@ -148,6 +150,23 @@ const Traffic = ({ lines }: { lines: readonly TransitLine[] }) => {
                   <span className="feed__detail">
                     {status.detail[language]}
                   </span>
+                  {status.notices?.map((notice) => (
+                    <div
+                      key={`${notice.title}:${notice.text}`}
+                      className="feed__notice"
+                      lang="fr"
+                    >
+                      {notice.title ? (
+                        <span className="feed__notice-title">
+                          {notice.title}
+                        </span>
+                      ) : null}
+                      <p className="feed__notice-text">{notice.text}</p>
+                    </div>
+                  ))}
+                  {status.notices?.length ? (
+                    <span className="feed__source">{t.notice}</span>
+                  ) : null}
                 </div>
                 <span className={`status status--${status.level}`}>
                   {t.levels[status.level]}

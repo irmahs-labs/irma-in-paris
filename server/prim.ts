@@ -11,6 +11,7 @@ import type {
   LineStatus,
   Localized,
   NearbyStop,
+  Notice,
   Stop,
   Trip,
 } from "../src/lib/api";
@@ -400,7 +401,19 @@ const disruption = z.object({
       })
     )
   ),
-  messages: z.optional(z.array(z.object({ text: z.string() }))),
+  messages: z.optional(
+    z.array(
+      z.object({
+        channel: z.optional(
+          z.object({
+            content_type: z.optional(z.string()),
+            types: z.optional(z.array(z.string())),
+          })
+        ),
+        text: z.string(),
+      })
+    )
+  ),
   severity: z.optional(z.object({ effect: z.optional(z.string()) })),
   status: z.optional(z.string()),
   tags: z.optional(z.array(z.string())),
@@ -552,6 +565,75 @@ const matters = (item: Disruption, now: Date) =>
   (item.status === "active" ||
     (item.status === "future" && isWorks(item) && beginsSoon(item, now)));
 
+const ENTITIES = new Map([
+  ["amp", "&"],
+  ["apos", "'"],
+  ["gt", ">"],
+  ["lt", "<"],
+  ["nbsp", " "],
+  ["quot", '"'],
+]);
+
+/** An entity's character, or the entity as written when it is not one. */
+const entity = (whole: string, name: string) => {
+  if (!name.startsWith("#")) {
+    return ENTITIES.get(name.toLowerCase()) ?? whole;
+  }
+
+  const code =
+    name[1]?.toLowerCase() === "x"
+      ? Number.parseInt(name.slice(2), 16)
+      : Number(name.slice(1));
+
+  return Number.isSafeInteger(code) && code > 0 && code <= 0x10_ff_ff
+    ? String.fromCodePoint(code)
+    : whole;
+};
+
+/**
+ * PRIM's HTML as plain text: each paragraph, line break and list item on a line of its own,
+ * every other tag dropped and entities read, so React shows it as text.
+ */
+export const plainText = (html: string) =>
+  html
+    .replaceAll(/<br\s*\/?>/giu, "\n")
+    .replaceAll(/<li(?:\s[^>]*)?>/giu, "\n• ")
+    .replaceAll(/<\/?(?:p|div|li|ul|ol|h\d)(?:\s[^>]*)?>/giu, "\n")
+    .replaceAll(/<[^>]*>/gu, "")
+    .replaceAll(/&(?<name>#x[\da-f]+|#\d+|[a-z]+);/giu, (whole, name: string) =>
+      entity(whole, name)
+    )
+    .split("\n")
+    .map((line) => line.replaceAll(/[ \t\u00A0]+/gu, " ").trim())
+    .join("\n")
+    .replaceAll(/\n{2,}/gu, "\n")
+    .trim();
+
+const isTitle = (message: NonNullable<Disruption["messages"]>[number]) =>
+  (message.channel?.types ?? []).includes("title");
+
+/**
+ * A disruption's own words: its title channel, and the longest of its
+ * other messages, the whole of what PRIM says, as plain text.
+ */
+export const noticeOf = (item: Disruption): Notice | null => {
+  const messages = item.messages ?? [];
+  const titled = messages.find(isTitle);
+
+  const [text] = messages
+    .filter((message) => !isTitle(message))
+    .map((message) => plainText(message.text))
+    .toSorted((a, b) => b.length - a.length);
+
+  const title = titled ? plainText(titled.text) : null;
+
+  if (text) {
+    return { text, title: title || null };
+  }
+
+  return title ? { text: title, title: null } : null;
+};
+
 const NORMAL: Localized = {
   en: "Traffic normal on the whole line",
   fr: "Trafic normal sur l’ensemble de la ligne",
@@ -613,7 +695,22 @@ export const toStatuses = (
 
     const level: LineLevel = active ? "warn" : "works";
 
-    return { detail: describe(shown, now), key: line.key, level };
+    // Every disruption's own words, the one summed up first
+    const notices = [shown, ...items.filter((item) => item !== shown)].flatMap(
+      (item) => noticeOf(item) ?? []
+    );
+
+    const status: LineStatus = {
+      detail: describe(shown, now),
+      key: line.key,
+      level,
+    };
+
+    if (notices.length > 0) {
+      status.notices = notices;
+    }
+
+    return status;
   });
 };
 
