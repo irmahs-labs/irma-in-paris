@@ -590,19 +590,84 @@ const entity = (whole: string, name: string) => {
     : whole;
 };
 
+/** The tags that start a new line of text. */
+const BREAKS = new Set([
+  "br",
+  "div",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "li",
+  "ol",
+  "p",
+  "ul",
+]);
+
+/** A < that could open a tag: before a letter, /, ! or ?. */
+const OPENS = /^[a-z/!?]/iu;
+
+/** What a tag becomes in the text, from what is between its < and >. */
+const tagText = (inside: string) => {
+  const name = /^\/?(?<name>[a-z][\da-z]*)/iu
+    .exec(inside)
+    ?.groups?.name?.toLowerCase();
+
+  if (name === "li" && !inside.startsWith("/")) {
+    return "\n• ";
+  }
+
+  return name && BREAKS.has(name) ? "\n" : "";
+};
+
+/**
+ * Every tag out of the text, in one pass: a tag is a < that opens one up
+ * to the first >, with no < in between. A < that could open a tag but
+ * never closes is dropped too, so nothing that reads as a tag is left,
+ * not even one put back together as in "<scr<b>ipt>"; a lone < as in
+ * "5 < 10" stays.
+ */
+const stripTags = (html: string) => {
+  const parts: string[] = [];
+  let from = 0;
+  let at = html.indexOf("<");
+
+  while (at !== -1) {
+    parts.push(html.slice(from, at));
+
+    let end = at + 1;
+
+    while (end < html.length && html[end] !== "<" && html[end] !== ">") {
+      end += 1;
+    }
+
+    const opens = OPENS.test(html.slice(at + 1, at + 2));
+
+    if (opens && html[end] === ">") {
+      parts.push(tagText(html.slice(at + 1, end)));
+      from = end + 1;
+    } else {
+      parts.push(opens ? "" : "<");
+      from = at + 1;
+    }
+
+    at = html.indexOf("<", from);
+  }
+
+  parts.push(html.slice(from));
+
+  return parts.join("");
+};
+
 /**
  * PRIM's HTML as plain text: each paragraph, line break and list item on
- * a line of its own, every other tag dropped, then any < that could still
- * open one, and entities read, so React shows it as text.
+ * a line of its own, every other tag dropped and entities read, so React
+ * shows it as text.
  */
 export const plainText = (html: string) =>
-  html
-    .replaceAll(/<br\s*\/?>/giu, "\n")
-    .replaceAll(/<li(?:\s[^<>]*)?>/giu, "\n• ")
-    .replaceAll(/<\/?(?:p|div|li|ul|ol|h\d)(?:\s[^<>]*)?>/giu, "\n")
-    .replaceAll(/<[^<>]*>/gu, "")
-    // What stripping put back together, as in "<scr<b>ipt>", opens no tag
-    .replaceAll(/<(?=[a-z/!?])/giu, "")
+  stripTags(html)
     .replaceAll(/&(?<name>#x[\da-f]+|#\d+|[a-z]+);/giu, (whole, name: string) =>
       entity(whole, name)
     )
