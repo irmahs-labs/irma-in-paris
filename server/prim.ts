@@ -793,7 +793,10 @@ export const journeysAnswer = z.object({
             data_freshness: z.optional(z.string()),
             departure_date_time: z.optional(z.string()),
             display_informations: z.optional(
-              z.object({ direction: z.optional(z.string()) })
+              z.object({
+                direction: z.optional(z.string()),
+                headsign: z.optional(z.string()),
+              })
             ),
             type: z.string(),
           })
@@ -802,6 +805,13 @@ export const journeysAnswer = z.object({
     )
   ),
 });
+
+/**
+ * An RER or Transilien train's mission code, "POPI", "QIWI": PRIM puts it
+ * in the headsign. On other lines the headsign is a stop's name, so only a
+ * short code in capitals counts.
+ */
+const MISSION = /^[A-Z][A-Z\d]{2,5}$/u;
 
 /** Trips shown from one stop to another. */
 const TRIPS = 4;
@@ -841,15 +851,21 @@ export const toTrips = (
 
       seen.add(key);
 
-      return [
-        {
-          arrives: clockOf(arrives),
-          at: clockOf(leaves),
-          live: ride.data_freshness === "realtime",
-          minutes: Math.max(0, Math.floor(minutesOf(leaves) - start)),
-          towards,
-        },
-      ];
+      const trip: Trip = {
+        arrives: clockOf(arrives),
+        at: clockOf(leaves),
+        live: ride.data_freshness === "realtime",
+        minutes: Math.max(0, Math.floor(minutesOf(leaves) - start)),
+        towards,
+      };
+
+      const mission = ride.display_informations?.headsign?.trim();
+
+      if (mission && MISSION.test(mission)) {
+        trip.mission = mission;
+      }
+
+      return [trip];
     })
     .toSorted((a, b) => a.minutes - b.minutes)
     .slice(0, TRIPS);

@@ -120,6 +120,8 @@ export interface Trip {
   /** "19:34", when it gets there. */
   arrives: string;
   towards: string;
+  /** "POPI", the train's four-letter mission code, which says where it calls, when PRIM gives one. */
+  mission?: string;
   /** False when the time is the timetable's, not live. */
   live: boolean;
   /** "3", the platform it leaves from, when SNCF gives one (Transilien). */

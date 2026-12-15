@@ -284,7 +284,8 @@ const ride = (
   leaves: string,
   arrives: string,
   direction: string,
-  freshness = "realtime"
+  freshness = "realtime",
+  headsign?: string
 ) => ({
   sections: [
     { type: "crow_fly" },
@@ -292,7 +293,7 @@ const ride = (
       arrival_date_time: arrives,
       data_freshness: freshness,
       departure_date_time: leaves,
-      display_informations: { direction },
+      display_informations: { direction, headsign },
       type: "public_transport",
     },
     { type: "crow_fly" },
@@ -365,6 +366,34 @@ const line = (id: string, code: string, mode: string) => ({
     physical_modes: [{ id: mode }],
     text_color: "FFFFFF",
   },
+});
+
+describe("toTrips mission codes", () => {
+  it("keeps a train's mission code, and no stop name in its place", () => {
+    const trips = toTrips(
+      journeysAnswer.parse({
+        context: { current_datetime: "20261112T192422" },
+        journeys: [
+          ride(
+            "20261112T192800",
+            "20261112T193410",
+            "Pontoise (Pontoise)",
+            "realtime",
+            "POPI"
+          ),
+          ride(
+            "20261112T193000",
+            "20261112T193950",
+            "Cergy le Haut (Cergy)",
+            "realtime",
+            "Cergy le Haut"
+          ),
+        ],
+      })
+    );
+
+    expect(trips.map((trip) => trip.mission)).toEqual(["POPI", undefined]);
+  });
 });
 
 describe("toBusLines", () => {

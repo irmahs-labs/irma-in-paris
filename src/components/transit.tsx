@@ -17,6 +17,7 @@ const SLOW_DOWN = "slow-down";
 const COPY = {
   en: {
     arrives: (at: string) => `arrives ${at}`,
+    mission: "The train's mission code",
     platform: (name: string) => `platform ${name}`,
     direction: "2 · Direction",
     findOne: (n: number) => `Find one of ${n} stops`,
@@ -40,6 +41,7 @@ const COPY = {
   },
   fr: {
     arrives: (at: string) => `arrive à ${at}`,
+    mission: "Le code mission du train",
     platform: (name: string) => `voie ${name}`,
     direction: "2 · Direction",
     findOne: (n: number) => `Chercher parmi ${n} arrêts`,
@@ -352,7 +354,17 @@ const TripTimes = ({
                 {trip.live ? "" : ` · ${t.timetabled}`}
               </span>
               <span className="trip__arrives">{t.arrives(trip.arrives)}</span>
-              <span className="trip__towards">{t.towards(trip.towards)}</span>
+              <span className="trip__towards">
+                {t.towards(trip.towards)}
+                {trip.mission ? (
+                  <>
+                    {" · "}
+                    <abbr className="trip__mission" title={t.mission}>
+                      {trip.mission}
+                    </abbr>
+                  </>
+                ) : null}
+              </span>
               {trip.platform ? (
                 <span className="trip__platform">
                   {t.platform(trip.platform)}
