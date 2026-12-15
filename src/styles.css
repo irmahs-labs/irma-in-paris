@@ -996,6 +996,21 @@ select.field {
   flex: none;
   font: 600 15px/1.2 var(--display);
 }
+/* A stop once picked: its dot, a dropdown of the line's stops, and a
+   small button that clears it. */
+.picked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.picked__dot {
+  margin-left: 4px;
+}
+.picked__select {
+  flex: 1;
+  font: 600 15px/42px var(--body);
+  color: var(--text);
+}
 .stops {
   max-height: 232px;
   overflow-y: auto;
