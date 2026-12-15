@@ -1006,6 +1006,11 @@ select.field {
 .picked__dot {
   margin-left: 4px;
 }
+.picked__name {
+  flex: 1;
+  margin-left: 6px;
+  font: 700 15px/1.3 var(--body);
+}
 .picked__select {
   flex: 1;
   font: 600 15px/42px var(--body);

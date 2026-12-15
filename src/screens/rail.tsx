@@ -20,7 +20,6 @@ import { useApi } from "../lib/use-api";
 
 const COPY = {
   en: {
-    changeLine: "Change the line",
     clearLine: "Clear the line",
     issues: (n: number) => `${n === 1 ? "line" : "lines"} with disruptions`,
     levels: { ok: "normal", warn: "disrupted", works: "works" },
@@ -34,7 +33,6 @@ const COPY = {
     updated: (time: string) => `updated ${time}`,
   },
   fr: {
-    changeLine: "Changer de ligne",
     clearLine: "Effacer la ligne",
     issues: (n: number) => (n > 1 ? "lignes perturbées" : "ligne perturbée"),
     levels: { ok: "normal", warn: "perturbé", works: "travaux" },
@@ -75,38 +73,29 @@ const NextTrain = ({ lines }: { lines: readonly TransitLine[] }) => {
     saveLine(key);
   };
 
+  const clear = () => {
+    setLineKey(undefined);
+    forgetLine();
+  };
+
   return (
     <AppWindow title="next_train.exe" size="full">
       <div className="step">
         <span className="step__label">{t.line}</span>
         {line ? (
           <div className="picked">
-            <LineBadge line={line} />
-            <select
-              className="field picked__select"
-              aria-label={t.changeLine}
-              value={line.key}
-              onChange={(event) => pick(event.target.value)}
+            <button
+              type="button"
+              aria-label={lineTitle(line, language)}
+              aria-pressed="true"
+              className={`badge badge--${line.mode} badge--pick`}
+              style={{ background: line.colour, color: line.ink }}
+              onClick={clear}
             >
-              {MODES.map((mode) => (
-                <optgroup key={mode} label={modeName(mode, language)}>
-                  {lines
-                    .filter((entry) => entry.mode === mode)
-                    .map((entry) => (
-                      <option key={entry.key} value={entry.key}>
-                        {lineTitle(entry, language)}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <ClearButton
-              label={t.clearLine}
-              onClear={() => {
-                setLineKey(undefined);
-                forgetLine();
-              }}
-            />
+              {shownCode(line.code)}
+            </button>
+            <span className="picked__name">{lineTitle(line, language)}</span>
+            <ClearButton label={t.clearLine} onClear={clear} />
           </div>
         ) : null}
         {line
