@@ -1,4 +1,7 @@
 import * as z from "zod/mini";
+// zod's catch(): a schema that falls back to a value, named so it does not
+// read as a Promise
+import { catch as withFallback } from "zod/mini";
 
 import { LINES, MODES, lineOf, lineOrder } from "../src/data/lines";
 import type { Mode, TransitLine } from "../src/data/lines";
@@ -267,7 +270,7 @@ export const mergeCalls = (branches: readonly Stop[][]): Stop[] => {
 const MISSION = /^[A-Z][A-Z\d]{2,5}$/u;
 
 /** The mission code in a headsign, when it is one. */
-const missionOf = (headsign: string | undefined) => {
+const missionOf = (headsign: string | null | undefined) => {
   const code = headsign?.trim();
 
   return code && MISSION.test(code) ? code : undefined;
@@ -280,7 +283,8 @@ export const departuresAnswer = z.object({
       display_informations: z.optional(
         z.object({
           direction: z.optional(z.string()),
-          headsign: z.optional(z.string()),
+          // Only a hint: a missing, empty or odd headsign never fails the answer
+          headsign: withFallback(z.optional(z.nullable(z.string())), undefined),
         })
       ),
       route: z.optional(
@@ -824,7 +828,11 @@ export const journeysAnswer = z.object({
             display_informations: z.optional(
               z.object({
                 direction: z.optional(z.string()),
-                headsign: z.optional(z.string()),
+                // Only a hint: a missing, empty or odd headsign never fails the answer
+                headsign: withFallback(
+                  z.optional(z.nullable(z.string())),
+                  undefined
+                ),
               })
             ),
             type: z.string(),
