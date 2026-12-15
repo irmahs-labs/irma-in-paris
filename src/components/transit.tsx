@@ -17,6 +17,7 @@ const SLOW_DOWN = "slow-down";
 const COPY = {
   en: {
     arrives: (at: string) => `arrives ${at}`,
+    clear: "Clear the stop",
     mission: "The train's mission code",
     platform: (name: string) => `platform ${name}`,
     direction: "2 · Direction",
@@ -41,6 +42,7 @@ const COPY = {
   },
   fr: {
     arrives: (at: string) => `arrive à ${at}`,
+    clear: "Effacer l’arrêt",
     mission: "Le code mission du train",
     platform: (name: string) => `voie ${name}`,
     direction: "2 · Direction",
@@ -93,17 +95,90 @@ const plain = (text: string) =>
     .replaceAll(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-/** A line's stops to pick one from, with a search field over them. */
+/**
+ * Once a stop is picked: a dropdown of the line's stops to change it, and
+ * a small button that clears it, bringing back the search and the list.
+ */
+const PickedStop = ({
+  line,
+  stops,
+  picked,
+  onPick,
+  onClear,
+}: {
+  line: LineRef;
+  stops: readonly Stop[];
+  picked: Stop;
+  onPick: (stop: Stop) => void;
+  onClear: () => void;
+}) => {
+  const t = useCopy(COPY);
+
+  return (
+    <div className="picked">
+      <span
+        aria-hidden="true"
+        className="stop__dot picked__dot"
+        style={{ background: line.colour }}
+      />
+      <select
+        className="field picked__select"
+        aria-label={t.findStop(line.title)}
+        value={picked.id}
+        onChange={(event) => {
+          const stop = stops.find((entry) => entry.id === event.target.value);
+
+          if (stop) {
+            onPick(stop);
+          }
+        }}
+      >
+        {stops.map((stop) => (
+          <option key={stop.id} value={stop.id}>
+            {stop.name}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className="icon-btn picked__clear"
+        aria-label={t.clear}
+        title={t.clear}
+        onClick={onClear}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+  );
+};
+
+/**
+ * A line's stops to pick one from, with a search field over them; once
+ * one is picked, a dropdown instead (`PickedStop`).
+ */
 const StopPicker = ({
   line,
   stops,
   picked,
   onPick,
+  onClear,
 }: {
   line: LineRef;
   stops: readonly Stop[] | undefined;
   picked: Stop | null;
   onPick: (stop: Stop) => void;
+  onClear: () => void;
 }) => {
   const [filter, setFilter] = useState("");
   const t = useCopy(COPY);
@@ -115,6 +190,21 @@ const StopPicker = ({
       ),
     [stops, filter]
   );
+
+  if (stops && picked) {
+    return (
+      <PickedStop
+        line={line}
+        stops={stops}
+        picked={picked}
+        onPick={onPick}
+        onClear={() => {
+          setFilter("");
+          onClear();
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -297,6 +387,7 @@ export const DirectionFlow = ({ line }: { line: LineRef }) => {
                 stops={stops.data}
                 picked={stop}
                 onPick={setStop}
+                onClear={() => setStop(null)}
               />
             </>
           )}
@@ -428,6 +519,7 @@ export const TripFlow = ({ line }: { line: LineRef }) => {
               to: stop.id,
             })
           }
+          onClear={() => choose({ ...trip, to: null })}
         />
       </div>
       {to ? (
@@ -439,6 +531,7 @@ export const TripFlow = ({ line }: { line: LineRef }) => {
             stops={others}
             picked={from}
             onPick={setFrom}
+            onClear={() => choose({ ...trip, from: null })}
           />
         </div>
       ) : null}
