@@ -460,6 +460,41 @@ describe("toNearbyDepartures", () => {
 });
 
 describe("toDepartures", () => {
+  it("gives an RER or Transilien train its mission code, never a stop's name or a train number", () => {
+    const answer = departuresAnswer.parse({
+      context: { current_datetime: "20261028T143000" },
+      departures: [
+        {
+          display_informations: {
+            direction: "Paris Saint-Lazare (Paris)",
+            headsign: "POPI",
+          },
+          stop_date_time: { departure_date_time: "20261028T143300" },
+        },
+        {
+          display_informations: {
+            direction: "Château de Vincennes (Vincennes)",
+            headsign: "Château de Vincennes",
+          },
+          stop_date_time: { departure_date_time: "20261028T143400" },
+        },
+        {
+          display_informations: {
+            direction: "Paris Saint-Lazare (Paris)",
+            headsign: "135088",
+          },
+          stop_date_time: { departure_date_time: "20261028T143500" },
+        },
+      ],
+    });
+
+    expect(
+      toDepartures(answer).directions.flatMap((direction) =>
+        direction.trains.map((train) => train.mission)
+      )
+    ).toEqual(["POPI", undefined, undefined]);
+  });
+
   it("groups the next trains by where they go, soonest first, minutes from PRIM's now", () => {
     const answer = departuresAnswer.parse({
       context: { current_datetime: "20261028T143000" },

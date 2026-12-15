@@ -107,9 +107,17 @@ export interface Direction {
   towards: string;
 }
 
+/** One of the next trains from a stop. */
+export interface DepartureTrain {
+  minutes: number;
+  at: string;
+  /** "POPI", an RER or Transilien train's mission code, when PRIM gives one. */
+  mission?: string;
+}
+
 export interface Departures {
   /** Where trains from the stop go, the soonest first, each with its next trains. */
-  directions: { towards: string; trains: { minutes: number; at: string }[] }[];
+  directions: { towards: string; trains: DepartureTrain[] }[];
 }
 
 /** A train from one stop that calls at another, with no change. */

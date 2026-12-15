@@ -4,6 +4,7 @@ import { LINES, MODES, lineOf, lineOrder } from "../src/data/lines";
 import type { Mode, TransitLine } from "../src/data/lines";
 import type {
   BusLine,
+  DepartureTrain,
   Departures,
   Direction,
   DirectionId,
@@ -258,12 +259,29 @@ export const mergeCalls = (branches: readonly Stop[][]): Stop[] => {
   return merged;
 };
 
+/**
+ * An RER or Transilien train's mission code, "POPI", "QIWI": PRIM puts it
+ * in the headsign. On other lines the headsign is a stop's name, so only a
+ * short code in capitals counts.
+ */
+const MISSION = /^[A-Z][A-Z\d]{2,5}$/u;
+
+/** The mission code in a headsign, when it is one. */
+const missionOf = (headsign: string | undefined) => {
+  const code = headsign?.trim();
+
+  return code && MISSION.test(code) ? code : undefined;
+};
+
 export const departuresAnswer = z.object({
   context: z.optional(z.object({ current_datetime: z.optional(z.string()) })),
   departures: z.array(
     z.object({
       display_informations: z.optional(
-        z.object({ direction: z.optional(z.string()) })
+        z.object({
+          direction: z.optional(z.string()),
+          headsign: z.optional(z.string()),
+        })
       ),
       route: z.optional(
         z.object({
@@ -338,7 +356,7 @@ export const toDepartures = (
   way?: DirectionId
 ): Departures => {
   const start = minutesOf(parsed.context?.current_datetime ?? parisStamp(now));
-  const byTerminus = new Map<string, { minutes: number; at: string }[]>();
+  const byTerminus = new Map<string, DepartureTrain[]>();
 
   for (const departure of parsed.departures) {
     if (way && departure.route?.direction_type !== way) {
@@ -360,7 +378,18 @@ export const toDepartures = (
 
     const trains = byTerminus.get(towards) ?? [];
 
-    trains.push({ at: clockOf(time), minutes: Math.max(0, minutes) });
+    const train: DepartureTrain = {
+      at: clockOf(time),
+      minutes: Math.max(0, minutes),
+    };
+
+    const mission = missionOf(departure.display_informations?.headsign);
+
+    if (mission) {
+      train.mission = mission;
+    }
+
+    trains.push(train);
     byTerminus.set(towards, trains);
   }
 
@@ -806,13 +835,6 @@ export const journeysAnswer = z.object({
   ),
 });
 
-/**
- * An RER or Transilien train's mission code, "POPI", "QIWI": PRIM puts it
- * in the headsign. On other lines the headsign is a stop's name, so only a
- * short code in capitals counts.
- */
-const MISSION = /^[A-Z][A-Z\d]{2,5}$/u;
-
 /** Trips shown from one stop to another. */
 const TRIPS = 4;
 
@@ -859,9 +881,9 @@ export const toTrips = (
         towards,
       };
 
-      const mission = ride.display_informations?.headsign?.trim();
+      const mission = missionOf(ride.display_informations?.headsign);
 
-      if (mission && MISSION.test(mission)) {
+      if (mission) {
         trip.mission = mission;
       }
 
