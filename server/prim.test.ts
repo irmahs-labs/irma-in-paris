@@ -254,7 +254,29 @@ const stopAt = (id: string) => ({
 const lettered = (ids: string) =>
   [...ids].map((id) => ({ id, lat: 0, lon: 0, name: id }));
 
+const call = (id: string) => ({
+  stop_point: {
+    stop_area: { coord: { lat: "48.8", lon: "2.3" }, id, name: id },
+  },
+});
+
 describe("toCalls and mergeCalls", () => {
+  it("passes over a journey PRIM sends with no stop times", () => {
+    const calls = toCalls(
+      vehicleJourneysAnswer.parse({
+        vehicle_journeys: [
+          {},
+          { stop_times: [call("stop_area:IDFM:1"), call("stop_area:IDFM:2")] },
+        ],
+      })
+    );
+
+    expect(calls.map((stop) => stop.id)).toEqual([
+      "stop_area:IDFM:1",
+      "stop_area:IDFM:2",
+    ]);
+  });
+
   it("takes a route's longest journey, in the order it calls", () => {
     const calls = toCalls(
       vehicleJourneysAnswer.parse({
