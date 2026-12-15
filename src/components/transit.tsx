@@ -23,12 +23,11 @@ const COPY = {
     direction: "2 · Direction",
     findOne: (n: number) => `Find one of ${n} stops`,
     findStop: (line: string) => `Find a stop on ${line}`,
-    from: "3 · From",
-    goingTo: "2 · Going to",
+    from: "3 · Departure",
+    goingTo: "2 · Destination",
     leaves: "leaves",
     loadingStops: "Loading the stops…",
     minAt: (at: string) => `min · ${at}`,
-    nearest: (name: string) => `Nearest stop: ${name}`,
     noKey: "Live times are off: the server has no PRIM key yet.",
     noStop: "No stop by that name.",
     noTrains: "Nothing announced from here right now.",
@@ -53,7 +52,6 @@ const COPY = {
     leaves: "départ",
     loadingStops: "Chargement des arrêts…",
     minAt: (at: string) => `min · ${at}`,
-    nearest: (name: string) => `Arrêt le plus proche : ${name}`,
     noKey: "Horaires en direct coupés : le serveur n’a pas encore de clé PRIM.",
     noStop: "Aucun arrêt de ce nom.",
     noTrains: "Rien d’annoncé d’ici pour le moment.",
@@ -146,11 +144,6 @@ const PickedStop = ({
 
   return (
     <div className="picked">
-      <span
-        aria-hidden="true"
-        className="stop__dot picked__dot"
-        style={{ background: line.colour }}
-      />
       <select
         className="field picked__select"
         aria-label={t.findStop(line.title)}
@@ -266,8 +259,6 @@ const NearestStop = ({
   onPick: (stop: Stop) => void;
 }) => {
   const { ask, locating } = useLocation();
-  const [found, setFound] = useState<Stop>();
-  const t = useCopy(COPY);
 
   useEffect(() => {
     if (locating.state !== "found" || !stops) {
@@ -277,21 +268,13 @@ const NearestStop = ({
     const nearest = nearestTo(locating.point, stops);
 
     if (nearest) {
-      setFound(nearest);
       onPick(nearest);
     }
     // Only when a new position comes, not each time the stops refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locating, stops]);
 
-  return (
-    <>
-      <LocateButton locating={locating} onPress={ask} />
-      {found && locating.state === "found" ? (
-        <p className="hint">{t.nearest(found.name)}</p>
-      ) : null}
-    </>
-  );
+  return <LocateButton locating={locating} onPress={ask} />;
 };
 
 /** The next departures from a stop, by where they go, one way only when it is given. */
@@ -387,12 +370,16 @@ export const DirectionFlow = ({ line }: { line: LineRef }) => {
       </div>
       {direction ? (
         <div className="step">
-          <span className="step__label">{t.stop}</span>
+          <div className="step__head">
+            <span className="step__label">{t.stop}</span>
+            {stops.error ? null : (
+              <NearestStop stops={stops.data} onPick={setStop} />
+            )}
+          </div>
           {stops.error ? (
             <PrimProblem error={stops.error} />
           ) : (
             <>
-              <NearestStop stops={stops.data} onPick={setStop} />
               <StopPicker
                 line={line}
                 stops={stops.data}
@@ -518,34 +505,40 @@ export const TripFlow = ({ line }: { line: LineRef }) => {
 
   return (
     <>
-      <div className="step">
-        <span className="step__label">{t.goingTo}</span>
-        <StopPicker
-          line={line}
-          stops={stops.data}
-          picked={to}
-          onPick={(stop) =>
-            choose({
-              from: stop.id === trip.from ? null : trip.from,
-              to: stop.id,
-            })
-          }
-          onClear={() => choose({ ...trip, to: null })}
-        />
-      </div>
-      {to ? (
+      <div className="step-row">
         <div className="step">
-          <span className="step__label">{t.from}</span>
-          <NearestStop stops={others} onPick={setFrom} />
+          <div className="step__head">
+            <span className="step__label">{t.goingTo}</span>
+          </div>
           <StopPicker
             line={line}
-            stops={others}
-            picked={from}
-            onPick={setFrom}
-            onClear={() => choose({ ...trip, from: null })}
+            stops={stops.data}
+            picked={to}
+            onPick={(stop) =>
+              choose({
+                from: stop.id === trip.from ? null : trip.from,
+                to: stop.id,
+              })
+            }
+            onClear={() => choose({ ...trip, to: null })}
           />
         </div>
-      ) : null}
+        {to ? (
+          <div className="step">
+            <div className="step__head">
+              <span className="step__label">{t.from}</span>
+              <NearestStop stops={others} onPick={setFrom} />
+            </div>
+            <StopPicker
+              line={line}
+              stops={others}
+              picked={from}
+              onPick={setFrom}
+              onClear={() => choose({ ...trip, from: null })}
+            />
+          </div>
+        ) : null}
+      </div>
       {to && from ? <TripTimes line={line} from={from} to={to} /> : null}
     </>
   );

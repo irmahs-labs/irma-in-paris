@@ -807,6 +807,27 @@ select.field {
   font-size: 13px;
   font-weight: 700;
 }
+/* A step's label, with its "near me" button at the end when it has one,
+   the same height either way so side-by-side steps line up. */
+.step__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 34px;
+}
+.step__head .btn--pill {
+  min-height: 34px;
+  padding: 2px 12px;
+  font-size: 13px;
+}
+/* Destination and departure side by side, when there is room. */
+.step-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
 .lines {
   display: flex;
   flex-wrap: wrap;
@@ -1003,9 +1024,6 @@ select.field {
   align-items: center;
   gap: 8px;
 }
-.picked__dot {
-  margin-left: 4px;
-}
 .picked__name {
   flex: 1;
   margin-left: 6px;
@@ -1013,8 +1031,12 @@ select.field {
 }
 .picked__select {
   flex: 1;
-  font: 600 15px/42px var(--body);
+  height: 38px;
+  font: 600 14px/36px var(--body);
   color: var(--text);
+  background-position:
+    calc(100% - 18px) 16px,
+    calc(100% - 13px) 16px;
 }
 .stops {
   max-height: 232px;
