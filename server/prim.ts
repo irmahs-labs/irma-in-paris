@@ -207,8 +207,10 @@ export const toDirections = (answer: Routes): Direction[] => {
 export const vehicleJourneysAnswer = z.object({
   vehicle_journeys: z.array(
     z.object({
-      stop_times: z.array(
-        z.object({ stop_point: z.object({ stop_area: stopArea }) })
+      // PRIM sends some journeys, cancelled ones, with no stop times at all
+      stop_times: z._default(
+        z.array(z.object({ stop_point: z.object({ stop_area: stopArea }) })),
+        []
       ),
     })
   ),
