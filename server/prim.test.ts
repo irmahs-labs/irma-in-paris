@@ -284,7 +284,8 @@ const ride = (
   leaves: string,
   arrives: string,
   direction: string,
-  freshness = "realtime"
+  freshness = "realtime",
+  headsign?: string
 ) => ({
   sections: [
     { type: "crow_fly" },
@@ -292,7 +293,7 @@ const ride = (
       arrival_date_time: arrives,
       data_freshness: freshness,
       departure_date_time: leaves,
-      display_informations: { direction },
+      display_informations: { direction, headsign },
       type: "public_transport",
     },
     { type: "crow_fly" },
@@ -367,6 +368,34 @@ const line = (id: string, code: string, mode: string) => ({
   },
 });
 
+describe("toTrips mission codes", () => {
+  it("keeps a train's mission code, and no stop name in its place", () => {
+    const trips = toTrips(
+      journeysAnswer.parse({
+        context: { current_datetime: "20261112T192422" },
+        journeys: [
+          ride(
+            "20261112T192800",
+            "20261112T193410",
+            "Pontoise (Pontoise)",
+            "realtime",
+            "POPI"
+          ),
+          ride(
+            "20261112T193000",
+            "20261112T193950",
+            "Cergy le Haut (Cergy)",
+            "realtime",
+            "Cergy le Haut"
+          ),
+        ],
+      })
+    );
+
+    expect(trips.map((trip) => trip.mission)).toEqual(["POPI", undefined]);
+  });
+});
+
 describe("toBusLines", () => {
   it("keeps buses only, the line whose code is exactly what was typed first", () => {
     const buses = toBusLines(
@@ -431,6 +460,90 @@ describe("toNearbyDepartures", () => {
 });
 
 describe("toDepartures", () => {
+  it("still answers, with no mission code, when PRIM gives no headsign, a null one, an odd one or no display at all", () => {
+    const answer = departuresAnswer.parse({
+      context: { current_datetime: "20261028T143000" },
+      departures: [
+        {
+          display_informations: { direction: "Pontoise (Pontoise)" },
+          route: { direction_type: "outbound" },
+          stop_date_time: { departure_date_time: "20261028T143300" },
+        },
+        {
+          display_informations: {
+            direction: "Pontoise (Pontoise)",
+            headsign: null,
+          },
+          route: { direction_type: "outbound" },
+          stop_date_time: { departure_date_time: "20261028T143400" },
+        },
+        {
+          display_informations: {
+            direction: "Pontoise (Pontoise)",
+            headsign: 42,
+          },
+          route: { direction_type: "outbound" },
+          stop_date_time: { departure_date_time: "20261028T143500" },
+        },
+        {
+          route: {
+            direction: { name: "Pontoise" },
+            direction_type: "outbound",
+          },
+          stop_date_time: { departure_date_time: "20261028T143600" },
+        },
+      ],
+    });
+
+    expect(toDepartures(answer, new Date(), "outbound")).toEqual({
+      directions: [
+        {
+          towards: "Pontoise",
+          trains: [
+            { at: "14:33", minutes: 3 },
+            { at: "14:34", minutes: 4 },
+            { at: "14:35", minutes: 5 },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("gives an RER or Transilien train its mission code, never a stop's name or a train number", () => {
+    const answer = departuresAnswer.parse({
+      context: { current_datetime: "20261028T143000" },
+      departures: [
+        {
+          display_informations: {
+            direction: "Paris Saint-Lazare (Paris)",
+            headsign: "POPI",
+          },
+          stop_date_time: { departure_date_time: "20261028T143300" },
+        },
+        {
+          display_informations: {
+            direction: "Château de Vincennes (Vincennes)",
+            headsign: "Château de Vincennes",
+          },
+          stop_date_time: { departure_date_time: "20261028T143400" },
+        },
+        {
+          display_informations: {
+            direction: "Paris Saint-Lazare (Paris)",
+            headsign: "135088",
+          },
+          stop_date_time: { departure_date_time: "20261028T143500" },
+        },
+      ],
+    });
+
+    expect(
+      toDepartures(answer).directions.flatMap((direction) =>
+        direction.trains.map((train) => train.mission)
+      )
+    ).toEqual(["POPI", undefined, undefined]);
+  });
+
   it("groups the next trains by where they go, soonest first, minutes from PRIM's now", () => {
     const answer = departuresAnswer.parse({
       context: { current_datetime: "20261028T143000" },

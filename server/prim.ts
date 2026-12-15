@@ -1,9 +1,13 @@
 import * as z from "zod/mini";
+// zod's catch(): a schema that falls back to a value, named so it does not
+// read as a Promise
+import { catch as withFallback } from "zod/mini";
 
 import { LINES, MODES, lineOf, lineOrder } from "../src/data/lines";
 import type { Mode, TransitLine } from "../src/data/lines";
 import type {
   BusLine,
+  DepartureTrain,
   Departures,
   Direction,
   DirectionId,
@@ -258,12 +262,30 @@ export const mergeCalls = (branches: readonly Stop[][]): Stop[] => {
   return merged;
 };
 
+/**
+ * An RER or Transilien train's mission code, "POPI", "QIWI": PRIM puts it
+ * in the headsign. On other lines the headsign is a stop's name, so only a
+ * short code in capitals counts.
+ */
+const MISSION = /^[A-Z][A-Z\d]{2,5}$/u;
+
+/** The mission code in a headsign, when it is one. */
+const missionOf = (headsign: string | null | undefined) => {
+  const code = headsign?.trim();
+
+  return code && MISSION.test(code) ? code : undefined;
+};
+
 export const departuresAnswer = z.object({
   context: z.optional(z.object({ current_datetime: z.optional(z.string()) })),
   departures: z.array(
     z.object({
       display_informations: z.optional(
-        z.object({ direction: z.optional(z.string()) })
+        z.object({
+          direction: z.optional(z.string()),
+          // Only a hint: a missing, empty or odd headsign never fails the answer
+          headsign: withFallback(z.optional(z.nullable(z.string())), undefined),
+        })
       ),
       route: z.optional(
         z.object({
@@ -338,7 +360,7 @@ export const toDepartures = (
   way?: DirectionId
 ): Departures => {
   const start = minutesOf(parsed.context?.current_datetime ?? parisStamp(now));
-  const byTerminus = new Map<string, { minutes: number; at: string }[]>();
+  const byTerminus = new Map<string, DepartureTrain[]>();
 
   for (const departure of parsed.departures) {
     if (way && departure.route?.direction_type !== way) {
@@ -360,7 +382,18 @@ export const toDepartures = (
 
     const trains = byTerminus.get(towards) ?? [];
 
-    trains.push({ at: clockOf(time), minutes: Math.max(0, minutes) });
+    const train: DepartureTrain = {
+      at: clockOf(time),
+      minutes: Math.max(0, minutes),
+    };
+
+    const mission = missionOf(departure.display_informations?.headsign);
+
+    if (mission) {
+      train.mission = mission;
+    }
+
+    trains.push(train);
     byTerminus.set(towards, trains);
   }
 
@@ -793,7 +826,14 @@ export const journeysAnswer = z.object({
             data_freshness: z.optional(z.string()),
             departure_date_time: z.optional(z.string()),
             display_informations: z.optional(
-              z.object({ direction: z.optional(z.string()) })
+              z.object({
+                direction: z.optional(z.string()),
+                // Only a hint: a missing, empty or odd headsign never fails the answer
+                headsign: withFallback(
+                  z.optional(z.nullable(z.string())),
+                  undefined
+                ),
+              })
             ),
             type: z.string(),
           })
@@ -841,15 +881,21 @@ export const toTrips = (
 
       seen.add(key);
 
-      return [
-        {
-          arrives: clockOf(arrives),
-          at: clockOf(leaves),
-          live: ride.data_freshness === "realtime",
-          minutes: Math.max(0, Math.floor(minutesOf(leaves) - start)),
-          towards,
-        },
-      ];
+      const trip: Trip = {
+        arrives: clockOf(arrives),
+        at: clockOf(leaves),
+        live: ride.data_freshness === "realtime",
+        minutes: Math.max(0, Math.floor(minutesOf(leaves) - start)),
+        towards,
+      };
+
+      const mission = missionOf(ride.display_informations?.headsign);
+
+      if (mission) {
+        trip.mission = mission;
+      }
+
+      return [trip];
     })
     .toSorted((a, b) => a.minutes - b.minutes)
     .slice(0, TRIPS);

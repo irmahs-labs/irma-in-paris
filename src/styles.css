@@ -953,6 +953,12 @@ select.field {
 .trip__towards {
   font-size: 12.5px;
 }
+/* The mission code riders read on the platform screens: "POPI" */
+.trip__mission {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
 /* The platform, as a small pill: where to stand matters before the time */
 .trip__platform {
   align-self: flex-start;
