@@ -113,6 +113,10 @@ export interface DepartureTrain {
   at: string;
   /** "POPI", an RER or Transilien train's mission code, when PRIM gives one. */
   mission?: string;
+  /** "3", an RER or Transilien train's platform, when SNCF gives one. */
+  platform?: string;
+  /** An RER or Transilien train's stops after this one, by name, to its terminus, when PRIM gives them. */
+  stops?: string[];
 }
 
 export interface Departures {

@@ -207,6 +207,7 @@ export const toDirections = (answer: Routes): Direction[] => {
 export const vehicleJourneysAnswer = z.object({
   vehicle_journeys: z.array(
     z.object({
+      id: z.optional(z.string()),
       // PRIM sends some journeys, cancelled ones, with no stop times at all
       stop_times: z._default(
         z.array(z.object({ stop_point: z.object({ stop_area: stopArea }) })),
@@ -278,6 +279,13 @@ const missionOf = (headsign: string | null | undefined) => {
   return code && MISSION.test(code) ? code : undefined;
 };
 
+/** Navitia's links from one object to others, by type and id. */
+const links = z.optional(
+  z.array(
+    z.object({ id: z.optional(z.string()), type: z.optional(z.string()) })
+  )
+);
+
 export const departuresAnswer = z.object({
   context: z.optional(z.object({ current_datetime: z.optional(z.string()) })),
   departures: z.array(
@@ -289,6 +297,7 @@ export const departuresAnswer = z.object({
           headsign: withFallback(z.optional(z.nullable(z.string())), undefined),
         })
       ),
+      links,
       route: z.optional(
         z.object({
           direction: z.optional(z.object({ name: z.optional(z.string()) })),
@@ -343,6 +352,13 @@ export const parisStamp = (date: Date) => {
   return `${part("year")}${part("month")}${part("day")}T${part("hour")}${part("minute")}${part("second")}`;
 };
 
+/** Minutes as minutesOf counts them, back to Navitia's "20261215T110000". */
+const navitiaStamp = (minutes: number) =>
+  new Date(minutes * 60_000)
+    .toISOString()
+    .slice(0, 19)
+    .replaceAll(/[-:]/gu, "");
+
 /** "20261112T192800" → "19:28" */
 const clockOf = (time: string) => `${time.slice(9, 11)}:${time.slice(11, 13)}`;
 
@@ -350,19 +366,28 @@ const clockOf = (time: string) => `${time.slice(9, 11)}:${time.slice(11, 13)}`;
 const TRAINS = 3;
 const DIRECTIONS = 6;
 
-/**
- * The next trains from a stop, by where they go: a line with branches has
- * as many directions as termini served from there. Times are counted from
- * Navitia's own "now" (or, without one, the server's clock in Paris), both
- * being Paris times.
- */
-export const toDepartures = (
+/** What an RER or Transilien train adds: its stops after the station, by journey id, and the platforms there. */
+export interface TrainDetails {
+  stops: ReadonlyMap<string, readonly string[]>;
+  platforms: ReadonlyMap<string, string>;
+}
+
+/** A train as it is grouped: what is sent, and its journey to find its details by. */
+interface Shown {
+  train: DepartureTrain;
+  journey: string | undefined;
+  /** "20261215T120600", when it leaves. */
+  leaves: string;
+}
+
+/** The trains shown from a stop, by terminus, before any details. */
+const groupDepartures = (
   parsed: z.infer<typeof departuresAnswer>,
-  now: Date = new Date(),
-  way?: DirectionId
-): Departures => {
+  now: Date,
+  way: DirectionId | undefined
+) => {
   const start = minutesOf(parsed.context?.current_datetime ?? parisStamp(now));
-  const byTerminus = new Map<string, DepartureTrain[]>();
+  const byTerminus = new Map<string, Shown[]>();
 
   for (const departure of parsed.departures) {
     if (way && departure.route?.direction_type !== way) {
@@ -395,21 +420,110 @@ export const toDepartures = (
       train.mission = mission;
     }
 
-    trains.push(train);
+    const journey = departure.links?.find(
+      (link) => link.type === "vehicle_journey"
+    )?.id;
+
+    trains.push({ journey, leaves: time, train });
     byTerminus.set(towards, trains);
   }
 
-  const directions = [...byTerminus]
+  return [...byTerminus]
     .map(([towards, trains]) => ({
       towards,
-      trains: trains.toSorted((a, b) => a.minutes - b.minutes).slice(0, TRAINS),
+      trains: trains
+        .toSorted((a, b) => a.train.minutes - b.train.minutes)
+        .slice(0, TRAINS),
     }))
     .toSorted(
-      (a, b) => (a.trains[0]?.minutes ?? 0) - (b.trains[0]?.minutes ?? 0)
+      (a, b) =>
+        (a.trains[0]?.train.minutes ?? 0) - (b.trains[0]?.train.minutes ?? 0)
     )
     .slice(0, DIRECTIONS);
+};
 
-  return { directions };
+/** The journeys of the trains shown, and when the first and the last leave. */
+export const shownJourneys = (
+  parsed: z.infer<typeof departuresAnswer>,
+  now: Date = new Date(),
+  way?: DirectionId
+) => {
+  const shown = groupDepartures(parsed, now, way).flatMap(
+    (direction) => direction.trains
+  );
+
+  const times = shown.map((item) => item.leaves).toSorted();
+
+  return {
+    first: times.at(0),
+    journeys: shown.flatMap((item) => (item.journey ? [item.journey] : [])),
+    last: times.at(-1),
+  };
+};
+
+/**
+ * The next trains from a stop, by where they go: a line with branches has
+ * as many directions as termini served from there. Times are counted from
+ * Navitia's own "now" (or, without one, the server's clock in Paris), both
+ * being Paris times. With details, an RER or Transilien train also says its
+ * platform and the stops it calls at after this one, when they are known.
+ */
+export const toDepartures = (
+  parsed: z.infer<typeof departuresAnswer>,
+  now: Date = new Date(),
+  way?: DirectionId,
+  details?: TrainDetails
+): Departures => ({
+  directions: groupDepartures(parsed, now, way).map((direction) => ({
+    towards: direction.towards,
+    trains: direction.trains.map(({ journey, train }) => {
+      if (!details) {
+        return train;
+      }
+
+      const more: DepartureTrain = { ...train };
+      const platform = platformAt(details.platforms, train.at);
+      const stops = journey ? details.stops.get(journey) : undefined;
+
+      if (platform) {
+        more.platform = platform;
+      }
+
+      if (stops && stops.length > 0) {
+        more.stops = [...stops];
+      }
+
+      return more;
+    }),
+  })),
+});
+
+/**
+ * Each journey's stops after a station, by name, to its terminus: from the
+ * journeys of a line through that station. One not through it is left out.
+ */
+export const toStopsAfter = (
+  answer: z.infer<typeof vehicleJourneysAnswer>,
+  stopId: string
+): Map<string, string[]> => {
+  const after = new Map<string, string[]>();
+
+  for (const journey of answer.vehicle_journeys) {
+    const at = journey.stop_times.findIndex(
+      (time) => time.stop_point.stop_area.id === stopId
+    );
+
+    if (journey.id && at !== -1) {
+      after.set(
+        journey.id,
+        journey.stop_times
+          .slice(at + 1)
+          .map((time) => time.stop_point.stop_area.name)
+      );
+    }
+  }
+
+  return after;
 };
 
 const disruption = z.object({
@@ -455,12 +569,6 @@ const disruption = z.object({
 });
 
 type Disruption = z.infer<typeof disruption>;
-
-const links = z.optional(
-  z.array(
-    z.object({ id: z.optional(z.string()), type: z.optional(z.string()) })
-  )
-);
 
 export const lineReportsAnswer = z.object({
   disruptions: z.optional(z.array(disruption)),
@@ -958,6 +1066,16 @@ const PARIS_CLOCK = new Intl.DateTimeFormat("en-GB", {
  * in Paris ("19:28" → "3"), where SNCF gives one: often only a few minutes
  * before the train leaves.
  */
+/** What SIRI writes for a platform not given yet. */
+const NO_PLATFORM = /^(?:unknown|inconnue?|-+|\?+)$/iu;
+
+/** A platform as SIRI names it, or nothing: SNCF writes "unknown" until it is given. */
+const platformOf = (name: string | undefined) => {
+  const platform = name?.trim();
+
+  return platform && !NO_PLATFORM.test(platform) ? platform : undefined;
+};
+
 export const toPlatforms = (
   answer: z.infer<typeof stopMonitoringAnswer>,
   lineId: string
@@ -972,11 +1090,9 @@ export const toPlatforms = (
       const call = journey.MonitoredCall;
       const leaves = call?.ExpectedDepartureTime ?? call?.AimedDepartureTime;
 
-      const platform = (
-        call?.DeparturePlatformName?.value ??
-        call?.ArrivalPlatformName?.value ??
-        ""
-      ).trim();
+      const platform = platformOf(
+        call?.DeparturePlatformName?.value ?? call?.ArrivalPlatformName?.value
+      );
 
       const when = leaves ? new Date(leaves) : null;
 
@@ -1166,7 +1282,9 @@ export interface Prim {
   departures: (
     lineId: string,
     stopId: string,
-    way?: DirectionId
+    way?: DirectionId,
+    /** Also each train's platform and stops after this one: for the RER and Transilien. */
+    withDetails?: boolean
   ) => Promise<Departures>;
   /** The next trains from one stop of a line that call at another. */
   trips: (
@@ -1286,15 +1404,48 @@ export const createPrim = ({
         }))
       );
     },
-    departures: async (lineId, stopId, way) =>
-      toDepartures(
-        await get(
-          `stop_areas/${id(stopId)}/lines/${id(lineId)}/departures?count=40&data_freshness=realtime`,
-          departuresAnswer
-        ),
-        new Date(),
-        way
-      ),
+    departures: async (lineId, stopId, way, withDetails = false) => {
+      const now = new Date();
+
+      const answer = await get(
+        `stop_areas/${id(stopId)}/lines/${id(lineId)}/departures?count=40&data_freshness=realtime`,
+        departuresAnswer
+      );
+
+      if (!withDetails) {
+        return toDepartures(answer, now, way);
+      }
+
+      const { first, last } = shownJourneys(answer, now, way);
+
+      // The trains through the station from an hour before the first shown,
+      // a late one being in the timetable earlier, to the last: one request
+      const journeys =
+        first && last
+          ? new URLSearchParams({
+              count: "200",
+              depth: "2",
+              disable_geojson: "true",
+              since: navitiaStamp(minutesOf(first) - 60),
+              until: navitiaStamp(minutesOf(last) + 1),
+            })
+          : null;
+
+      const [stops, platforms] = await Promise.all([
+        journeys
+          ? get(
+              `stop_areas/${id(stopId)}/lines/${id(lineId)}/vehicle_journeys?${journeys}`,
+              vehicleJourneysAnswer
+            )
+              .then((found) => toStopsAfter(found, stopId))
+              // The stops are extra: without them the times still show
+              .catch(() => new Map<string, string[]>())
+          : new Map<string, string[]>(),
+        platformsAt(stopId, lineId),
+      ]);
+
+      return toDepartures(answer, now, way, { platforms, stops });
+    },
     directions: async (lineId) => toDirections(await routesOf(lineId)),
     lines: async () => {
       const modes = await Promise.all(

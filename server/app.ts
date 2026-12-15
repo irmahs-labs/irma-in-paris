@@ -498,9 +498,12 @@ export const createApp = ({
         return fail(c, 400, "stop");
       }
 
+      // RER and Transilien trains also say their platform and their stops
+      const details = /^(?:rer|transilien):/u.test(c.req.query("line") ?? "");
+
       return c.json(
         await departuresCache(`${lineId}|${stopId}|${way ?? ""}`, () =>
-          live.departures(lineId, stopId, way)
+          live.departures(lineId, stopId, way, details)
         )
       );
     })
@@ -524,8 +527,8 @@ export const createApp = ({
         return fail(c, 400, "stop");
       }
 
-      // Transilien trains also say their platform, which SNCF gives
-      const platforms = Boolean(c.req.query("line")?.startsWith("transilien:"));
+      // RER and Transilien trains also say their platform, when SNCF gives it
+      const platforms = /^(?:rer|transilien):/u.test(c.req.query("line") ?? "");
 
       return c.json({
         trips: await tripsCache(`${lineId}|${from}|${to}`, () =>
