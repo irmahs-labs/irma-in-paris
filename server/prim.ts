@@ -452,7 +452,10 @@ export const shownJourneys = (
     (direction) => direction.trains
   );
 
-  const times = shown.map((item) => item.leaves).toSorted();
+  // "20261215T120600": the same width, so their order as text is their order in time
+  const times = shown
+    .map((item) => item.leaves)
+    .toSorted((a, b) => a.localeCompare(b));
 
   return {
     first: times.at(0),
