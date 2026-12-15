@@ -71,15 +71,6 @@ export const savedLine = (): string | undefined => {
 
 export const saveLine = (line: string) => write(LINE_KEY, line);
 
-/** Forgets the line picked last, when the rider clears it. */
-export const forgetLine = () => {
-  try {
-    window.localStorage.removeItem(LINE_KEY);
-  } catch {
-    // Storage off: nothing was kept
-  }
-};
-
 export const savedTrip = (line: string): SavedTrip =>
   readTrips().find(([key]) => key === line)?.[1] ?? { from: null, to: null };
 

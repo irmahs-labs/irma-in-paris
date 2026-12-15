@@ -3,8 +3,8 @@ import { useState } from "react";
 import { AppWindow } from "../components/app-window";
 import { LineBadge } from "../components/line-badge";
 import {
-  ClearButton,
   DirectionFlow,
+  LineSteps,
   PrimProblem,
   TripFlow,
 } from "../components/transit";
@@ -15,16 +15,13 @@ import type { LinesReport, TrafficReport } from "../lib/api";
 import { parisTime } from "../lib/clock";
 import type { Language } from "../lib/language";
 import { useCopy, useLanguage } from "../lib/language";
-import { forgetLine, saveLine, savedLine } from "../lib/rail-memory";
+import { saveLine, savedLine } from "../lib/rail-memory";
 import { useApi } from "../lib/use-api";
 
 const COPY = {
   en: {
-    changeLine: "Change the line",
-    clearLine: "Clear the line",
     issues: (n: number) => `${n === 1 ? "line" : "lines"} with disruptions`,
     levels: { ok: "normal", warn: "disrupted", works: "works" },
-    line: "1 · Line",
     lineStatus: "Line status",
     noDisruptions: "No disruptions on any metro, RER, tram or Transilien line.",
     notice: "Île-de-France Mobilités' message, in French",
@@ -34,11 +31,8 @@ const COPY = {
     updated: (time: string) => `updated ${time}`,
   },
   fr: {
-    changeLine: "Changer de ligne",
-    clearLine: "Effacer la ligne",
     issues: (n: number) => (n > 1 ? "lignes perturbées" : "ligne perturbée"),
     levels: { ok: "normal", warn: "perturbé", works: "travaux" },
-    line: "1 · Ligne",
     lineStatus: "État des lignes",
     noDisruptions:
       "Aucune perturbation sur les lignes de métro, RER, tram et Transilien.",
@@ -70,78 +64,73 @@ const NextTrain = ({ lines }: { lines: readonly TransitLine[] }) => {
   const t = COPY[language];
   const byTrip = line?.mode === "rer" || line?.mode === "transilien";
 
+  // The line's step opened again from the step bar, to change it
+  const [changing, setChanging] = useState(false);
+
   const pick = (key: string) => {
     setLineKey(key);
     saveLine(key);
+    setChanging(false);
+  };
+
+  const grid = (
+    <div className="step">
+      {MODES.map((mode) => (
+        <div
+          key={mode}
+          role="group"
+          aria-label={modeName(mode, language)}
+          className="lines"
+        >
+          <span className="lines__mode">{modeName(mode, language)}</span>
+          {lines
+            .filter((entry) => entry.mode === mode)
+            .map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                aria-label={lineTitle(entry, language)}
+                aria-pressed={entry.key === line?.key}
+                className={`badge badge--${entry.mode} badge--pick`}
+                style={{ background: entry.colour, color: entry.ink }}
+                onClick={() => pick(entry.key)}
+              >
+                {shownCode(entry.code)}
+              </button>
+            ))}
+        </div>
+      ))}
+    </div>
+  );
+
+  const lineStep = {
+    onOpen: () => setChanging(true),
+    open: changing,
+    panel: grid,
   };
 
   return (
     <AppWindow title="next_train.exe" size="full">
-      <div className="step">
-        <span className="step__label">{t.line}</span>
-        {line ? (
-          <div className="picked">
-            <LineBadge line={line} />
-            <select
-              className="field picked__select"
-              aria-label={t.changeLine}
-              value={line.key}
-              onChange={(event) => pick(event.target.value)}
-            >
-              {MODES.map((mode) => (
-                <optgroup key={mode} label={modeName(mode, language)}>
-                  {lines
-                    .filter((entry) => entry.mode === mode)
-                    .map((entry) => (
-                      <option key={entry.key} value={entry.key}>
-                        {lineTitle(entry, language)}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <ClearButton
-              label={t.clearLine}
-              onClear={() => {
-                setLineKey(undefined);
-                forgetLine();
-              }}
-            />
-          </div>
-        ) : null}
-        {line
-          ? null
-          : MODES.map((mode) => (
-              <div
-                key={mode}
-                role="group"
-                aria-label={modeName(mode, language)}
-                className="lines"
-              >
-                <span className="lines__mode">{modeName(mode, language)}</span>
-                {lines
-                  .filter((entry) => entry.mode === mode)
-                  .map((entry) => (
-                    <button
-                      key={entry.key}
-                      type="button"
-                      aria-label={lineTitle(entry, language)}
-                      className={`badge badge--${entry.mode} badge--pick`}
-                      style={{ background: entry.colour, color: entry.ink }}
-                      onClick={() => pick(entry.key)}
-                    >
-                      {shownCode(entry.code)}
-                    </button>
-                  ))}
-              </div>
-            ))}
-      </div>
-      {line ? null : <p className="hint">{t.pickLine}</p>}
+      {line ? null : (
+        <>
+          <LineSteps />
+          {grid}
+          <p className="hint">{t.pickLine}</p>
+        </>
+      )}
       {line && byTrip ? (
-        <TripFlow key={line.key} line={refOf(line, language)} />
+        <TripFlow
+          key={line.key}
+          line={refOf(line, language)}
+          lineStep={lineStep}
+        />
       ) : null}
       {line && !byTrip ? (
-        <DirectionFlow key={line.key} line={refOf(line, language)} />
+        <DirectionFlow
+          key={line.key}
+          line={refOf(line, language)}
+          lineStep={lineStep}
+        />
       ) : null}
     </AppWindow>
   );
