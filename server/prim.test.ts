@@ -26,6 +26,7 @@ import {
   stopAreasAnswer,
   terminusName,
   toDepartures,
+  toStopsAfter,
   toLines,
   toStatuses,
   toStops,
@@ -481,7 +482,66 @@ describe("toNearbyDepartures", () => {
   });
 });
 
+const missionTrain = (time: string, journey: string) => ({
+  display_informations: {
+    direction: "Nanterre Université (Nanterre)",
+    headsign: "NOPE",
+  },
+  links: [{ id: journey, type: "vehicle_journey" }],
+  stop_date_time: { departure_date_time: time },
+});
+
 describe("toDepartures", () => {
+  it("gives an RER or Transilien train its platform and its stops after the station, when known", () => {
+    const answer = departuresAnswer.parse({
+      context: { current_datetime: "20261215T120000" },
+      departures: [
+        missionTrain("20261215T120600", "vj:1"),
+        missionTrain("20261215T124600", "vj:2"),
+      ],
+    });
+
+    const stops = toStopsAfter(
+      vehicleJourneysAnswer.parse({
+        vehicle_journeys: [
+          {
+            id: "vj:1",
+            stop_times: [
+              call("stop_area:IDFM:71370"),
+              call("stop_area:IDFM:2"),
+              call("stop_area:IDFM:3"),
+            ],
+          },
+          { id: "vj:other", stop_times: [call("stop_area:IDFM:9")] },
+        ],
+      }),
+      "stop_area:IDFM:71370"
+    );
+
+    expect(
+      toDepartures(answer, new Date(), undefined, {
+        platforms: new Map([["12:07", "4"]]),
+        stops,
+      })
+    ).toEqual({
+      directions: [
+        {
+          towards: "Nanterre Université",
+          trains: [
+            {
+              at: "12:06",
+              minutes: 6,
+              mission: "NOPE",
+              platform: "4",
+              stops: ["stop_area:IDFM:2", "stop_area:IDFM:3"],
+            },
+            { at: "12:46", minutes: 46, mission: "NOPE" },
+          ],
+        },
+      ],
+    });
+  });
+
   it("still answers, with no mission code, when PRIM gives no headsign, a null one, an odd one or no display at all", () => {
     const answer = departuresAnswer.parse({
       context: { current_datetime: "20261028T143000" },
@@ -925,5 +985,29 @@ describe("Transilien platforms", () => {
     // The two feeds can round a minute apart
     expect(platformAt(platforms, "19:29")).toBe("3");
     expect(platformAt(platforms, "19:43")).toBeUndefined();
+  });
+  it('takes no platform from SNCF\'s "unknown"', () => {
+    const platforms = toPlatforms(
+      stopMonitoringAnswer.parse({
+        Siri: {
+          ServiceDelivery: {
+            StopMonitoringDelivery: [
+              {
+                MonitoredStopVisit: [
+                  siriVisit(
+                    "STIF:Line::C01740:",
+                    "2026-11-12T18:28:00.000Z",
+                    "unknown"
+                  ),
+                ],
+              },
+            ],
+          },
+        },
+      }),
+      "line:IDFM:C01740"
+    );
+
+    expect(platforms.size).toBe(0);
   });
 });
