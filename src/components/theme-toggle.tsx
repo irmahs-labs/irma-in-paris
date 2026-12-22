@@ -24,7 +24,7 @@ export const ThemeToggle = () => {
   return (
     <button
       type="button"
-      className="btn btn--pill"
+      className="btn btn--pill theme-toggle"
       aria-label={t.switchTo(t[next])}
       onClick={() => chooseTheme(next)}
     >
@@ -36,7 +36,7 @@ export const ThemeToggle = () => {
           <Icon name="sun" size={16} />
         </span>
       </span>
-      {t[next]}
+      <span className="theme-toggle__text">{t[next]}</span>
     </button>
   );
 };
