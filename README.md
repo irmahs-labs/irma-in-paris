@@ -1,6 +1,6 @@
 # Irma in Paris
 
-Paris right now, at **https://irma-in-paris.irmahs.dev**: the weather, the next train on every metro, RER, tram and Transilien line and the lines in trouble, any bus, Vélib' bikes, and the restaurants I've eaten at, on a map, with photos.
+Paris right now, at **https://paris.irmahs.dev**: the weather, the next train on every metro, RER, tram and Transilien line and the lines in trouble, any bus, Vélib' bikes, and the restaurants I've eaten at, on a map, with photos.
 
 | Section | Path | From |
 | --- | --- | --- |
@@ -72,14 +72,14 @@ If the photos ever outgrow one disk, Garage adds nodes (another server, even ano
 
 ## Deploying
 
-Pushing to `main` deploys to `/srv/irma-in-paris`: Postgres and Garage start, Garage gets its bucket and key, the maps of Paris and Île-de-France are cut from Protomaps' daily build when there are none or they are over a month old (`scripts/map-fetch.sh`, into `/srv/irma-in-paris/maps`), pending migrations run, then the app is rebuilt and started on the `proxy` network as `irma-in-paris`. irmahs-labs/proxy routes `irma-in-paris.irmahs.dev` to it.
+Pushing to `main` deploys to `/srv/irma-in-paris`: Postgres and Garage start, Garage gets its bucket and key, the maps of Paris and Île-de-France are cut from Protomaps' daily build when there are none or they are over a month old (`scripts/map-fetch.sh`, into `/srv/irma-in-paris/maps`), pending migrations run, then the app is rebuilt and started on the `proxy` network as `irma-in-paris`. irmahs-labs/proxy routes `paris.irmahs.dev` to it.
 
 ### First time
 
 1. On the server, as the admin user: `sudo mkdir /srv/irma-in-paris && sudo chown deploy:deploy /srv/irma-in-paris`.
 2. The repo secrets below.
 3. Merge to `main`; the deploy runs.
-4. Merge the Caddyfile block in irmahs-labs/proxy. Cloudflare's `A` and `AAAA` records for `irma-in-paris` are already in place.
+4. Merge the Caddyfile block in irmahs-labs/proxy. Cloudflare's `A` and `AAAA` records for `paris` are already in place.
 
 ### Secrets
 
