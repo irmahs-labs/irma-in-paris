@@ -8,6 +8,7 @@ import type { IconName } from "./lib/icon";
 import { useCopy, useLanguage } from "./lib/language";
 import type { Language } from "./lib/language";
 import { Link, usePath, withoutTrailingSlashes } from "./lib/router";
+import { usePhone } from "./lib/use-phone";
 import { BusesScreen } from "./screens/buses";
 import { PlacesScreen } from "./screens/places";
 import { RailScreen } from "./screens/rail";
@@ -20,6 +21,8 @@ interface Section {
   /** Its name and the line under it, in each language. */
   name: Record<Language, string>;
   hint: Record<Language, string>;
+  /** Its name on a phone's tab, where the full one does not fit. */
+  tab?: Record<Language, string>;
   icon: IconName;
   Screen: () => ReactNode;
 }
@@ -74,6 +77,7 @@ const SECTIONS: readonly Section[] = [
     icon: "map",
     name: { en: "Île-de-France", fr: "Île-de-France" },
     path: "/region",
+    tab: { en: "region", fr: "région" },
   },
   {
     Screen: PlacesScreen,
@@ -81,6 +85,7 @@ const SECTIONS: readonly Section[] = [
     icon: "pin",
     name: { en: "places I've been", fr: "où j’ai mangé" },
     path: "/places",
+    tab: { en: "places", fr: "restos" },
   },
 ];
 
@@ -89,7 +94,7 @@ const MENU_COPY = {
   fr: { menu: "menu", sections: "rubriques" },
 };
 
-/** The sections, as a side menu on a wide screen and a row of buttons on a phone. */
+/** The sections as a side menu, or two rows of buttons on a tablet. */
 const Menu = ({ path }: { path: string }) => {
   const language = useLanguage();
   const t = useCopy(MENU_COPY);
@@ -120,12 +125,38 @@ const Menu = ({ path }: { path: string }) => {
   );
 };
 
+/** The sections on a phone: one row of tabs under the header, an icon and a short name each. */
+const Tabs = ({ path }: { path: string }) => {
+  const language = useLanguage();
+  const t = useCopy(MENU_COPY);
+
+  return (
+    <nav aria-label={t.sections} className="tabs">
+      <ul className="tabs__list">
+        {SECTIONS.map((section) => (
+          <li key={section.path}>
+            <Link
+              href={section.path}
+              className="tabs__item"
+              aria-current={section.path === path ? "page" : undefined}
+            >
+              <Icon name={section.icon} size={20} />
+              {(section.tab ?? section.name)[language]}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+};
+
 /** Every page: the header, the menu and the section, and the footer under them. */
 export const App = () => {
   // "/places/" and "/places" are the same page; anything unknown is the weather.
   const asked = withoutTrailingSlashes(usePath()) || "/";
   const section = SECTIONS.find((entry) => entry.path === asked) ?? SECTIONS[0];
   const language = useLanguage();
+  const phone = usePhone();
 
   if (!section) {
     return null;
@@ -137,8 +168,9 @@ export const App = () => {
         <title>{`${section.name[language]} · ${APP_NAME}`}</title>
       )}
       <Header />
+      {phone ? <Tabs path={section.path} /> : null}
       <main className="page">
-        <Menu path={section.path} />
+        {phone ? null : <Menu path={section.path} />}
         <div className="content">
           <section.Screen />
         </div>

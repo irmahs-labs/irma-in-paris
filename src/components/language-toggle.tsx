@@ -7,8 +7,14 @@ import {
 } from "../lib/language";
 
 const COPY = {
-  en: { label: "Language" },
-  fr: { label: "Langue" },
+  en: {
+    label: "Language",
+    switchTo: (name: string) => `Switch to ${name}`,
+  },
+  fr: {
+    label: "Langue",
+    switchTo: (name: string) => `Passer en ${name}`,
+  },
 };
 
 /**
@@ -38,5 +44,27 @@ export const LanguageToggle = () => {
         </button>
       ))}
     </fieldset>
+  );
+};
+
+/**
+ * The same choice as one small button, for a phone's header: it shows the
+ * page's language, and pressing it switches to the other.
+ */
+export const LanguageSwitch = () => {
+  const language = useLanguage();
+  const next = language === "en" ? "fr" : "en";
+  const t = useCopy(COPY);
+
+  return (
+    <button
+      type="button"
+      className="btn btn--pill"
+      // The visible code first, so voice control can say "click EN"
+      aria-label={`${language.toUpperCase()}, ${t.switchTo(LANGUAGE_NAMES[next])}`}
+      onClick={() => chooseLanguage(next)}
+    >
+      {language.toUpperCase()}
+    </button>
   );
 };

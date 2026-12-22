@@ -1,10 +1,11 @@
 import { APP_NAME } from "../lib/brand";
-import { parisTime, parisToday, useNow } from "../lib/clock";
+import { parisShortDay, parisTime, parisToday, useNow } from "../lib/clock";
 import { useCopy, useLanguage } from "../lib/language";
 import { Link } from "../lib/router";
+import { usePhone } from "../lib/use-phone";
 import { AccountButton } from "./account-button";
 import { AppIcon } from "./app-icon";
-import { LanguageToggle } from "./language-toggle";
+import { LanguageSwitch, LanguageToggle } from "./language-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
 const COPY = {
@@ -15,11 +16,14 @@ const COPY = {
 /**
  * Cute Matcha's app Header: the icon, the name with "by Irma HS" under it,
  * then Paris's date and time, the language pill, the theme toggle and the
- * account pill at the end. The name is the page's heading.
+ * account pill at the end. The name is the page's heading. On a phone it is
+ * one line: the date and time, shortened, take the place of "by Irma HS",
+ * and the controls are small round buttons.
  */
 export const Header = () => {
   const now = useNow();
   const language = useLanguage();
+  const phone = usePhone();
   const t = useCopy(COPY);
 
   return (
@@ -28,14 +32,30 @@ export const Header = () => {
         <AppIcon />
         <span>
           <h1 className="app-header__name">{APP_NAME}</h1>
-          <span className="app-header__by">{t.by}</span>
+          <span className="app-header__by">
+            {phone ? (
+              <>
+                {t.live} · {parisShortDay(now, language)} ·{" "}
+                <time>{parisTime(now)}</time>
+              </>
+            ) : (
+              t.by
+            )}
+          </span>
         </span>
       </Link>
       <div className="app-header__end">
-        <p className="hint">
-          {t.live} · {parisToday(now, language)} · <time>{parisTime(now)}</time>
-        </p>
-        <LanguageToggle />
+        {phone ? (
+          <LanguageSwitch />
+        ) : (
+          <>
+            <p className="hint">
+              {t.live} · {parisToday(now, language)} ·{" "}
+              <time>{parisTime(now)}</time>
+            </p>
+            <LanguageToggle />
+          </>
+        )}
         <ThemeToggle />
         <AccountButton />
       </div>

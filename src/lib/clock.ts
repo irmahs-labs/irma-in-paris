@@ -40,6 +40,19 @@ export const parisTime = (date: Date) => TIME.format(date);
 export const parisToday = (date: Date, language: Language = "en") =>
   TODAY[language].format(date).replace(",", "");
 
+const shortDay = (language: Language) =>
+  new Intl.DateTimeFormat(LOCALES[language], {
+    day: "numeric",
+    month: "short",
+    timeZone: "Europe/Paris",
+  });
+
+const SHORT_DAY = { en: shortDay("en"), fr: shortDay("fr") };
+
+/** "28 Oct" (or "28 oct."), in Paris: today where there is little room. */
+export const parisShortDay = (date: Date, language: Language = "en") =>
+  SHORT_DAY[language].format(date);
+
 /** "07:30" → 450 */
 export const minutesOf = (clock: string) => {
   const [hours = 0, minutes = 0] = clock.split(":").map(Number);
