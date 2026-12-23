@@ -20,25 +20,31 @@ import { useApi } from "../lib/use-api";
 
 const COPY = {
   en: {
+    allLines: "All lines",
     issues: (n: number) => `${n === 1 ? "line" : "lines"} with disruptions`,
     levels: { ok: "normal", warn: "disrupted", works: "works" },
     lineStatus: "Line status",
     noDisruptions: "No disruptions on any metro, RER, tram or Transilien line.",
+    noneOn: (line: string) => `No disruptions on ${line}.`,
     notice: "Île-de-France Mobilités' message, in French",
     pickLine: "Pick a line to see its next trains.",
     sub: "The next trains on every metro, RER, tram and Transilien line, and the lines that are disrupted.",
+    show: "Lines to show",
     title: "Rail",
     updated: (time: string) => `updated ${time}`,
   },
   fr: {
+    allLines: "Toutes les lignes",
     issues: (n: number) => (n > 1 ? "lignes perturbées" : "ligne perturbée"),
     levels: { ok: "normal", warn: "perturbé", works: "travaux" },
     lineStatus: "État des lignes",
     noDisruptions:
       "Aucune perturbation sur les lignes de métro, RER, tram et Transilien.",
+    noneOn: (line: string) => `Aucune perturbation : ${line}.`,
     notice: "Le message d’Île-de-France Mobilités",
     pickLine: "Choisissez une ligne pour voir ses prochains trains.",
     sub: "Les prochains trains sur toutes les lignes de métro, RER, tram et Transilien, et les lignes perturbées.",
+    show: "Lignes à afficher",
     title: "Rail",
     updated: (time: string) => `mis à jour à ${time}`,
   },
@@ -56,10 +62,15 @@ const refOf = (line: TransitLine, language: Language): LineRef => ({
  * stop; on the RER and Transilien, where you are going and where you
  * leave from, since not every train calls everywhere on their branches.
  */
-const NextTrain = ({ lines }: { lines: readonly TransitLine[] }) => {
-  // The line picked last in this browser, if it still runs
-  const [lineKey, setLineKey] = useState(savedLine);
-  const line = lines.find((entry) => entry.key === lineKey);
+const NextTrain = ({
+  lines,
+  line,
+  onPick,
+}: {
+  lines: readonly TransitLine[];
+  line: TransitLine | undefined;
+  onPick: (key: string) => void;
+}) => {
   const language = useLanguage();
   const t = COPY[language];
   const byTrip = line?.mode === "rer" || line?.mode === "transilien";
@@ -68,8 +79,7 @@ const NextTrain = ({ lines }: { lines: readonly TransitLine[] }) => {
   const [changing, setChanging] = useState(false);
 
   const pick = (key: string) => {
-    setLineKey(key);
-    saveLine(key);
+    onPick(key);
     setChanging(false);
   };
 
@@ -136,8 +146,23 @@ const NextTrain = ({ lines }: { lines: readonly TransitLine[] }) => {
   );
 };
 
-/** The lines with something wrong right now, or works starting within the day: only those. */
-const Traffic = ({ lines }: { lines: readonly TransitLine[] }) => {
+/**
+ * The lines with something wrong right now, or works starting within the
+ * day: only those. Once a line is picked, only its own, until the rider
+ * asks for all of them again.
+ */
+const Traffic = ({
+  lines,
+  line: picked,
+  all,
+  onAll,
+}: {
+  lines: readonly TransitLine[];
+  line: TransitLine | undefined;
+  /** Every line shows, though one is picked. */
+  all: boolean;
+  onAll: (all: boolean) => void;
+}) => {
   const { data, error } = useApi<TrafficReport>(
     "/api/transport/status",
     2 * 60_000
@@ -153,6 +178,9 @@ const Traffic = ({ lines }: { lines: readonly TransitLine[] }) => {
     return level !== undefined && level !== "ok";
   });
 
+  const only = all ? undefined : picked;
+  const shown = only ? issues.filter((line) => line.key === only.key) : issues;
+
   return (
     <AppWindow title="traffic_live.feed" size="full">
       <p className="window__text">
@@ -166,9 +194,23 @@ const Traffic = ({ lines }: { lines: readonly TransitLine[] }) => {
         )}
       </p>
       {error && !data ? <PrimProblem error={error} /> : null}
+      {data && picked ? (
+        <div role="group" aria-label={t.show} className="segmented">
+          <button
+            type="button"
+            aria-pressed={!all}
+            onClick={() => onAll(false)}
+          >
+            {lineTitle(picked, language)}
+          </button>
+          <button type="button" aria-pressed={all} onClick={() => onAll(true)}>
+            {t.allLines}
+          </button>
+        </div>
+      ) : null}
       {data ? (
         <div className="feed">
-          {issues.map((line) => {
+          {shown.map((line) => {
             const status = statusOf.get(line.key);
 
             return status ? (
@@ -205,9 +247,11 @@ const Traffic = ({ lines }: { lines: readonly TransitLine[] }) => {
               </div>
             ) : null;
           })}
-          {issues.length === 0 ? (
+          {shown.length === 0 ? (
             <div className="feed__row">
-              <span className="feed__detail">{t.noDisruptions}</span>
+              <span className="feed__detail">
+                {only ? t.noneOn(lineTitle(only, language)) : t.noDisruptions}
+              </span>
             </div>
           ) : null}
         </div>
@@ -222,14 +266,37 @@ export const RailScreen = () => {
   const lines = data?.lines ?? LINES;
   const t = useCopy(COPY);
 
+  // The line picked last in this browser, if it still runs
+  const [lineKey, setLineKey] = useState(savedLine);
+  const line = lines.find((entry) => entry.key === lineKey);
+
+  // The traffic feed follows the picked line, unless all are asked for
+  const [allTraffic, setAllTraffic] = useState(false);
+
+  const pick = (key: string) => {
+    setLineKey(key);
+    saveLine(key);
+    setAllTraffic(false);
+  };
+
   return (
     <>
       <div className="content__head">
         <h2 className="display page__title">{t.title}</h2>
         <p className="page__sub">{t.sub}</p>
       </div>
-      <NextTrain key={data ? "live" : "static"} lines={lines} />
-      <Traffic lines={lines} />
+      <NextTrain
+        key={data ? "live" : "static"}
+        lines={lines}
+        line={line}
+        onPick={pick}
+      />
+      <Traffic
+        lines={lines}
+        line={line}
+        all={allTraffic}
+        onAll={setAllTraffic}
+      />
     </>
   );
 };
