@@ -5,6 +5,7 @@ import { Link } from "../lib/router";
 import { usePhone } from "../lib/use-phone";
 import { AccountButton } from "./account-button";
 import { AppIcon } from "./app-icon";
+import { HomeLink } from "./home-link";
 import { LanguageSwitch, LanguageToggle } from "./language-toggle";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -14,7 +15,7 @@ const COPY = {
 };
 
 /**
- * Cute Matcha's app Header: the icon, the name with "by Irma HS" under it,
+ * Cute Matcha's app Header: the way back to irmahs.dev, the icon, the name with "by Irma HS" under it,
  * then Paris's date and time, the language pill, the theme toggle and the
  * account pill at the end. The name is the page's heading. On a phone it is
  * one line: the date and time, shortened, take the place of "by Irma HS",
@@ -28,6 +29,7 @@ export const Header = () => {
 
   return (
     <header className="app-header">
+      <HomeLink />
       <Link href="/" className="app-header__home">
         <AppIcon />
         <span>
