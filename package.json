@@ -23,11 +23,11 @@
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.0",
     "@fontsource-variable/nunito-sans": "^5.3.0",
-    "@hono/node-server": "^2.1.8",
+    "@hono/node-server": "^2.2.0",
     "@protomaps/basemaps": "^5.7.2",
     "aws4fetch": "^1.0.20",
     "hono": "^4.13.13",
-    "maplibre-gl": "^6.16.0",
+    "maplibre-gl": "^6.23.1",
     "pg": "^8.23.1",
     "pmtiles": "^4.5.0",
     "react": "^19.3.1",
@@ -35,19 +35,19 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.4.0",
     "esbuild": "^0.28.2",
-    "oxfmt": "^0.74.0",
-    "oxlint": "^1.89.0",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "ultracite": "^8.0.2",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "ultracite": "^8.4.2",
     "vite": "^8.3.4",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.18"
